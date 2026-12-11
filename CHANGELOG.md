@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (verified with wazuh-logtest on Wazuh 4.14.11, December 2026)
+- **Decoder file failed to load**: the `unifi-cef` regex used PCRE syntax (`(?: Application)?`) without `type="pcre2"`, so Wazuh rejected the whole decoder file (`(1452): Syntax error on regex`). The header is now parsed with `type="pcre2"`.
+- **Rule file failed to load**: rule 100120 used `<if_srcip>`, which isn't a Wazuh option (`Invalid option 'if_srcip'`). Replaced with one `<srcip>` per private range (they're ORed). Internal-source threats now reach 100120; external ones stay at 100109.
+- **CEF behind a syslog header never decoded**: UniFi sends `<timestamp> <host> CEF:0|...`, Wazuh's pre-decoder takes `CEF` as the program name, and a decoder without `<program_name>` isn't offered such lines. `unifi-cef` is now declared twice under one name: `<program_name>^CEF$</program_name>` for syslog-wrapped lines, and a `CEF:0|` prematch for bare lines.
+- **Only one CEF field was ever extracted**: the child decoders had different names, and Wazuh stops at the first child that matches. They now share one name (`unifi-cef-fields`), so every field is extracted.
+- **Values with spaces were truncated**: `UNIFIcategory=(\S+)` read "Client" from "Client Devices". Values are now read up to the next ` key=`.
+- **Catch-all 100199 shadowed every other CEF rule**: as an unconditional level-0 child of 100100 it was evaluated first, so all CEF events ended there. Removed; 100100 is already level 0.
+
+### Added
+- **UniFi Network 11.x** support (tested on 11.1.61): admin rules match the CEF event ID, since 11.x renamed the events (544 "Network Accessed") and split config changes into 545 Created / 546 Modified / 548 Resumed / 549 Removed.
+  - 100101: admin access by event ID 544, with admin, method and source IP in the description. The old name match moved to 100119.
+  - 100102: config created/modified/resumed by event ID (545/546/548), naming the admin, settings section, entry and source IP. The old name match moved to 100122.
+  - 100121 (level 6): config removed/paused (549/547).
+- New decoded fields: `srcuser`, `unifi_host`, `unifi_access_method`, `unifi_settings_section`, `unifi_settings_entry`, `unifi_client_ip`, `unifi_client_alias`, `unifi_wifi_name`, `unifi_network_name`, `unifi_device_name`, `unifi_msg`. The CEF extension is no longer copied whole into `extra_data`.
+- Sanitized real Network 11.1 samples in `tests/sample_logs.txt`, including syslog-wrapped and bare forms.
+
+### Known
+- 100212 (10 firewall blocks in 120 s) can't fire while 100215 (3 in 5 min) is loaded: 100215 takes every third event. 100213 counts only 100109, so internal-source threats (which end at 100120) don't count toward it.
+
 ### Documentation
 - **Rule file load-order warning**: Added a note to the deployment section explaining that `wazuh-analysisd` merges the stock ruleset and `etc/rules/` into one alphabetical-by-filename load order (directory of origin is ignored), that Wazuh's stock rule files are all digit-prefixed, and why `unifi_rules.xml`'s letter-leading name and self-contained anchors keep it safe from that trap — plus guidance for anyone renaming it or layering more custom rules on top.
 
