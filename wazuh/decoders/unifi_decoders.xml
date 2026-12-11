@@ -1,63 +1,146 @@
 <!--
   UniFi log decoders for Wazuh
   Supports:
-  1. UniFi CEF export (Settings > Control Plane > Integrations > Activity Logging)
+  1. UniFi CEF export (SIEM Server destination: Settings > Control Plane > Integrations >
+     Activity Logging on Network 9.x/10.x; under CyberSecure / Integrations in 11.x)
   2. UniFi device syslog (APs/switches/gateways sending raw syslog)
-  Compatible with UniFi Network Application 9.3.x and 10.x (CEF format per official docs).
-  Device Product in CEF remains "UniFi Network"; regex allows optional " Application" suffix.
+  Verified with wazuh-logtest 4.14.11 against UniFi Network 11.1.61 (UCG-Fiber).
+  The CEF header and keys follow Ubiquiti's published format, so 9.3.x/10.x events decode the
+  same way. Device Product is "UniFi Network"; an optional " Application" suffix is accepted.
+
+  How the CEF line reaches the decoders:
+  - Through syslog (Wazuh's own syslog listener, or an rsyslog/syslog-ng file Wazuh reads with
+    log_format syslog), the gateway puts a syslog header in front:
+      Dec 11 10:01:11 gw CEF:0|Ubiquiti|UniFi Network|...
+    Wazuh's pre-decoder takes "CEF" as the program name, so decoders see "0|Ubiquiti|...".
+  - Without a header (CEF file collectors, some relays), decoders see "CEF:0|Ubiquiti|...".
+  The parent's prematch accepts both.
+
+  Children all share the name "unifi-cef-fields" on purpose: among children with different
+  names Wazuh stops at the first one that matches, while same-named siblings all run. Each
+  value is read up to the next " key=" (or end of line), because UniFi values contain spaces
+  ("Client Devices", device names, msg).
 -->
 
 <!-- ==================================================================
      CEF decoders (UniFi SIEM / Activity Logging export)
      ================================================================== -->
 
+<!-- Two parents with one name: the first takes syslog-wrapped lines (program name
+     "CEF", message starting "0|"), the second bare CEF lines. A decoder without
+     <program_name> is never offered a line whose pre-decoding found a program name,
+     which is why the original single prematch decoded nothing behind syslog. -->
 <decoder name="unifi-cef">
-  <prematch>CEF:0\|Ubiquiti\|UniFi</prematch>
-  <regex>^CEF:0\|Ubiquiti\|UniFi Network(?: Application)?\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|(.*)$</regex>
-  <order>unifi_device_version, unifi_event_id, unifi_event_name, unifi_severity, extra_data</order>
+  <program_name>^CEF$</program_name>
+  <prematch type="pcre2">^0\|Ubiquiti\|UniFi</prematch>
 </decoder>
 
-<!-- Source IP: supports both IPv4 and IPv6 addresses -->
-<decoder name="unifi-cef-srcip">
+<decoder name="unifi-cef">
+  <prematch type="pcre2">^CEF:0\|Ubiquiti\|UniFi</prematch>
+</decoder>
+
+<!-- CEF header: device version | event class ID | name | severity -->
+<decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <prematch> src=\S+</prematch>
-  <regex> src=([\d.:a-fA-F]+)</regex>
+  <regex type="pcre2">^(?:CEF:)?0\|Ubiquiti\|UniFi Network(?: Application)?\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|</regex>
+  <order>unifi_device_version, unifi_event_id, unifi_event_name, unifi_severity</order>
+</decoder>
+
+<!-- Source IP (admin's address on Audit events): IPv4 or IPv6 -->
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2"> src=([\d.:a-fA-F]+)</regex>
   <order>srcip</order>
 </decoder>
 
-<decoder name="unifi-cef-category">
+<decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <prematch> UNIFIcategory=\S+</prematch>
-  <regex> UNIFIcategory=(\S+)</regex>
+  <regex type="pcre2"> UNIFIcategory=(.+?)(?= \w+=|$)</regex>
   <order>unifi_category</order>
 </decoder>
 
-<!--
-  UNIFIadmin: capture everything up to the next CEF key (word followed by =)
-  or end of line.  Uses <pcre2> (Wazuh 4.2+) for non-greedy matching so admin
-  names containing spaces are captured correctly.
--->
-<decoder name="unifi-cef-admin">
+<!-- Sent by 9.x/10.x; not sent by 11.x -->
+<decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <prematch> UNIFIadmin=</prematch>
-  <pcre2> UNIFIadmin=(.+?)(?:\s+\w+=|$)</pcre2>
-  <order>srcuser</order>
-</decoder>
-
-<!-- Sub-category (e.g. Admin, WiFi, Firewall) from CEF extension -->
-<decoder name="unifi-cef-subcategory">
-  <parent>unifi-cef</parent>
-  <prematch> UNIFIsubCategory=\S+</prematch>
-  <regex> UNIFIsubCategory=(\S+)</regex>
+  <regex type="pcre2"> UNIFIsubCategory=(.+?)(?= \w+=|$)</regex>
   <order>unifi_subcategory</order>
 </decoder>
 
-<!-- Client MAC from CEF extension (not from device syslog STA line) -->
-<decoder name="unifi-cef-clientmac">
+<decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <prematch> UNIFIclientMac=</prematch>
-  <regex> UNIFIclientMac=([0-9a-fA-F:]{17})</regex>
+  <regex type="pcre2"> UNIFIhost=(.+?)(?= \w+=|$)</regex>
+  <order>unifi_host</order>
+</decoder>
+
+<!-- Admin account behind Audit events (may contain spaces) -->
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2"> UNIFIadmin=(.+?)(?= \w+=|$)</regex>
+  <order>srcuser</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2"> UNIFIaccessMethod=(.+?)(?= \w+=|$)</regex>
+  <order>unifi_access_method</order>
+</decoder>
+
+<!-- What an admin changed: section (Network, Device, Content Filtering, ...) and entry -->
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2"> UNIFIsettingsSection=(.+?)(?= \w+=|$)</regex>
+  <order>unifi_settings_section</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2"> UNIFIsettingsEntry=(.+?)(?= \w+=|$)</regex>
+  <order>unifi_settings_entry</order>
+</decoder>
+
+<!-- Client events -->
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2"> UNIFIclientMac=([0-9a-fA-F:]{17})</regex>
   <order>unifi_client_mac</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2"> UNIFIclientIp=([\d.:a-fA-F]+)</regex>
+  <order>unifi_client_ip</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2"> UNIFIclientAlias=(.+?)(?= \w+=|$)</regex>
+  <order>unifi_client_alias</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2"> UNIFIwifiName=(.+?)(?= \w+=|$)</regex>
+  <order>unifi_wifi_name</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2"> UNIFInetworkName=(.+?)(?= \w+=|$)</regex>
+  <order>unifi_network_name</order>
+</decoder>
+
+<!-- The device a client is on (connect) or was on (disconnect) -->
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2"> UNIFI(?:last)?[cC]onnectedToDeviceName=(.+?)(?= \w+=|$)</regex>
+  <order>unifi_device_name</order>
+</decoder>
+
+<!-- Human-readable summary; CEF puts msg last, so it runs to end of line -->
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2"> msg=(.+)$</regex>
+  <order>unifi_msg</order>
 </decoder>
 
 <!-- ==================================================================
@@ -68,6 +151,7 @@
   Prematch targets specific process/subsystem names found in UniFi device
   syslog.  The broad "UniFi" token was removed to avoid accidentally
   matching CEF logs if decoder load order ever changes.
+  Not re-verified against Network 11.x devices.
 -->
 <decoder name="unifi-device-syslog">
   <prematch>hostapd:|ath\d+:|wpa_supplicant|ubnt-</prematch>

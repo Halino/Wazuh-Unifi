@@ -14,7 +14,7 @@ This project provides **decoders** and **rules** so Wazuh can ingest and analyze
 ## Supported log sources
 
 1. **UniFi CEF export (SIEM)**
-   Logs from **Settings > Control Plane > Integrations > Activity Logging** when you send logs to a SIEM/syslog server. Format: `CEF:0|Ubiquiti|UniFi Network|...`
+   Logs from the **SIEM Server** destination of UniFi's activity logging (**Settings > Control Plane > Integrations > Activity Logging** on Network 9.x/10.x; the page moved in 11.x). Format: `CEF:0|Ubiquiti|UniFi Network|...`, usually behind a syslog header (`Dec 11 10:01:11 gw CEF:0|...`). Both forms decode.
 
 2. **UniFi device syslog**
    Raw syslog from UniFi devices (APs, switches, gateways), e.g. `hostapd`, `ath*`, STA association/disassociation.
@@ -79,6 +79,8 @@ if $msg contains "CEF:0|Ubiquiti" or $msg contains "hostapd" or $msg contains "a
 - If the file is on the **manager**, add this in the manager's `ossec.conf`.
 - If the file is on another server, install a Wazuh **agent** there and add this block to the **agent** `ossec.conf` (or equivalent) so the agent forwards that log to the manager.
 
+Either way the line Wazuh sees keeps the gateway's syslog header, and Wazuh's pre-decoder takes `CEF` as the program name. The `unifi-cef` decoder handles that (and bare `CEF:0|...` lines too). A UniFi gateway sends from its address on the network that faces the receiver, which may not be its management address: allow the whole range in `<allowed-ips>` or the rsyslog allow-list.
+
 ### 4. Restart Wazuh
 
 ```bash
@@ -99,7 +101,7 @@ sudo systemctl restart wazuh-manager
 | Group / concept | Examples |
 |----------------|----------|
 | `unifi` | All UniFi events |
-| Admin / config | Admin accessed, config changes (level 3-5) |
+| Admin / config | Admin accessed (100101/100119, level 3), config created/modified/resumed (100102, level 5), config removed/paused (100121, level 6). Descriptions name the admin, the settings section and entry, and the source IP. |
 | Client WiFi | Client connected/disconnected/roaming (level 2) |
 | Security | Threat detected and blocked, honeypot, firewall block (level 5-8) |
 | WAN / performance | Failover, high latency, packet loss (level 4-5) |
@@ -156,13 +158,15 @@ Use `wazuh-logtest` on the manager:
 /var/ossec/bin/wazuh-logtest
 ```
 
-Paste a sample line, for example:
+Paste a sample line, for example (Network 11.x, as it arrives through syslog):
 
 ```
-CEF:0|Ubiquiti|UniFi Network|9.3.33|544|Admin Accessed UniFi Network|1|UNIFIcategory=System UNIFIhost=Office UDM Pro src=203.0.113.59 msg=Admin accessed.
+Dec 11 11:49:35 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|544|Network Accessed|4|UNIFIcategory=Audit UNIFIhost=gw-example UNIFIaccessMethod=web UNIFIadmin=admin src=192.0.2.204 msg=admin accessed UniFi Network using the web. Source IP: 192.0.2.204
 ```
 
-You should see the `unifi-cef` decoder and the corresponding rule (e.g. 100101) match.
+You should see the `unifi-cef` decoder and rule 100101: `UniFi: admin accessed UniFi Network (web) from 192.0.2.204.`
+
+Run `wazuh-logtest` after `wazuh-analysisd -t`, not instead of it: a rule-file error that the config test misses can still stop the logtest session (and, after a restart, analysisd) from loading.
 
 A full set of annotated sample logs is in `tests/sample_logs.txt` -- each line notes the expected decoder and rule ID.
 
@@ -188,16 +192,19 @@ Wazuh-Unifi/
 
 Verified against the official [UniFi System Logs & SIEM Integration](https://help.ui.com/hc/en-us/articles/33349041044119-UniFi-System-Logs) documentation as of February 2026. Tested with **UniFi Network Application 10.0.x** (latest: 10.0.162).
 
+**December 2026:** every sample in `tests/sample_logs.txt` verified with `wazuh-logtest` on **Wazuh 4.14.11**, including real lines from a UCG-Fiber on **UniFi Network 11.1.61** sent through syslog. Not yet seen live on 11.x: Security (IPS, honeypot, firewall) CEF events and device syslog; those rules are checked against the documented format only.
+
 | Component | Status |
 |-----------|--------|
 | **CEF (SIEM export)** | Compatible with UniFi Network 9.3.x and 10.0.x. Format is unchanged: `CEF:0\|Ubiquiti\|UniFi Network\|Version\|EventID\|Name\|Severity\|Extension`. Decoder accepts optional "UniFi Network Application" product name for future versions. |
-| **CEF keys** | Parser extracts standard header + `src` (IPv4/IPv6), `UNIFIcategory`, `UNIFIsubCategory`, `UNIFIadmin`, `UNIFIclientMac`. Other extension keys (e.g. `UNIFIutcTime`, `UNIFIdeviceName`, `UNIFIclientIp`) are preserved in `extra_data` and do not break decoding. |
+| **Network 11.x CEF** | Same header. No `UNIFIsubCategory`; categories are `Audit` and `Client Devices`; event 544 is named "Network Accessed"; config changes are 545 Created, 546 Modified, 548 Resumed, 549 Removed (547 Paused is assumed from the numbering, not yet seen). Admin rules match on the event ID, so they work across versions. |
+| **CEF keys** | Header (`unifi_device_version`, `unifi_event_id`, `unifi_event_name`, `unifi_severity`) plus `srcip` (from `src`, IPv4/IPv6), `srcuser` (from `UNIFIadmin`), `unifi_category`, `unifi_subcategory`, `unifi_host`, `unifi_access_method`, `unifi_settings_section`, `unifi_settings_entry`, `unifi_client_mac`, `unifi_client_ip`, `unifi_client_alias`, `unifi_wifi_name`, `unifi_network_name`, `unifi_device_name` and `unifi_msg`. Values may contain spaces; each is read up to the next `key=`. |
 | **Event names** | Rules match all current event names from the [official docs](https://help.ui.com/hc/en-us/articles/33349041044119-UniFi-System-Logs): Admin Accessed/Made Config Changes, Device Adopted/Offline, WiFi Client Connected/Disconnected/Roaming, Threat Detected and Blocked, Honeypot Triggered, Blocked by Firewall, WAN Failover, High Latency/Packet Loss, Insufficient PoE Output/PoE Availability Exceeded/AP Underpowered. |
-| **Log categories** | Monitoring (Guest Hotspot, WiFi, Wired, Status), Internet (Outage & Failover, Performance), Power (PoE, Redundancy), Security (Firewall, Honeypot, Intrusion Prevention), System (Admin Activity, Devices, Network, VPN, WiFi, Wired). VPN events under System are caught by the catch-all rule (100199). |
+| **Log categories** | Monitoring (Guest Hotspot, WiFi, Wired, Status), Internet (Outage & Failover, Performance), Power (PoE, Redundancy), Security (Firewall, Honeypot, Intrusion Prevention), System (Admin Activity, Devices, Network, VPN, WiFi, Wired). VPN events under System stay at the level-0 grouping rule (100100). |
 | **CyberSecure / Traffic Flows** | Traffic Flow logs (DPI/IDS) are not yet exported via CEF per the [official Traffic Flows docs](https://help.ui.com/hc/en-us/articles/32201256219799). They are available as CSV and NetFlow/IPFIX only. When Ubiquiti adds CEF support for traffic flows, new decoders/rules may be needed. |
 | **Device syslog** | Compatible with hostapd/ath-style logs from UniFi APs and devices forwarding to remote syslog (STA association/disassociation, RADIUS). Device firmware may also emit JSON; this parser targets the classic syslog format. |
 
-If Ubiquiti adds new event types, the catch-all rule (100199) keeps unknown CEF events under the `unifi` group without alerting. Add specific rules as needed.
+If Ubiquiti adds new event types, they stay at the level-0 grouping rule (100100) in the `unifi` group without alerting. Add specific rules as needed. (There used to be a separate catch-all, 100199; it shadowed every other rule on Wazuh 4.14 and was removed.)
 
 ## References
 
