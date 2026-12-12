@@ -62,7 +62,7 @@ If another host (e.g. rsyslog) receives UniFi syslog and writes to a file, point
 # Receive UDP syslog on 514, write UniFi to file
 module(load="imudp")
 input(type="imudp" port="514")
-if $msg contains "CEF:0|Ubiquiti" or $msg contains "hostapd" or $msg contains "ath" then {
+if $msg contains "CEF:0|Ubiquiti" or $msg contains "hostapd" or $msg contains "ath" or $msg contains "] DESCR=" then {
   action(type="omfile" file="/var/log/unifi.log")
 }
 ```
@@ -201,7 +201,7 @@ Verified against the official [UniFi System Logs & SIEM Integration](https://hel
 |-----------|--------|
 | **CEF (SIEM export)** | Compatible with UniFi Network 9.3.x and 10.0.x. Format is unchanged: `CEF:0\|Ubiquiti\|UniFi Network\|Version\|EventID\|Name\|Severity\|Extension`. Decoder accepts optional "UniFi Network Application" product name for future versions. |
 | **Network 11.x CEF** | Same header. No `UNIFIsubCategory`; categories are `Audit` and `Client Devices`; event 544 is named "Network Accessed"; config changes are 545 Created, 546 Modified, 548 Resumed, 549 Removed (547 Paused is assumed from the numbering, not yet seen). Admin rules match on the event ID, so they work across versions. |
-| **CEF keys** | Header (`unifi_device_version`, `unifi_event_id`, `unifi_event_name`, `unifi_severity`) plus `srcip` (from `src`, IPv4/IPv6), `srcuser` (from `UNIFIadmin`), `unifi_category`, `unifi_subcategory`, `unifi_host`, `unifi_access_method`, `unifi_settings_section`, `unifi_settings_entry`, `unifi_client_mac`, `unifi_client_ip`, `unifi_client_alias`, `unifi_wifi_name`, `unifi_network_name`, `unifi_device_name` and `unifi_msg`. Values may contain spaces; each is read up to the next `key=`. |
+| **CEF keys** | Header (`unifi_device_version`, `unifi_event_id`, `unifi_event_name`, `unifi_severity`) plus `srcip` (from `src`, IPv4/IPv6), `srcuser` (from `UNIFIadmin`), `unifi_category`, `unifi_subcategory`, `unifi_host`, `unifi_access_method`, `unifi_settings_section`, `unifi_settings_entry`, `unifi_client_mac`, `unifi_client_ip`, `unifi_client_alias`, `unifi_wifi_name`, `unifi_network_name`, `unifi_device_name` and `unifi_msg`. Text fields can contain spaces and end before the next `key=`. Empty text fields are omitted. |
 | **Event names** | Rules match all current event names from the [official docs](https://help.ui.com/hc/en-us/articles/33349041044119-UniFi-System-Logs): Admin Accessed/Made Config Changes, Device Adopted/Offline, WiFi Client Connected/Disconnected/Roaming, Threat Detected and Blocked, Honeypot Triggered, Blocked by Firewall, WAN Failover, High Latency/Packet Loss, Insufficient PoE Output/PoE Availability Exceeded/AP Underpowered. |
 | **Log categories** | Monitoring (Guest Hotspot, WiFi, Wired, Status), Internet (Outage & Failover, Performance), Power (PoE, Redundancy), Security (Firewall, Honeypot, Intrusion Prevention), System (Admin Activity, Devices, Network, VPN, WiFi, Wired). VPN events under System stay at the level-0 grouping rule (100100). |
 | **CyberSecure / Traffic Flows** | Traffic Flow logs (DPI/IDS) are not yet exported via CEF per the [official Traffic Flows docs](https://help.ui.com/hc/en-us/articles/32201256219799). They are available as CSV and NetFlow/IPFIX only. When Ubiquiti adds CEF support for traffic flows, new decoders/rules may be needed. |

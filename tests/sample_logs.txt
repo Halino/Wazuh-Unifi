@@ -221,3 +221,11 @@ CEF:0|Ubiquiti|UniFi Network|11.1.61|544|Network Accessed|4|src=2001:db8::11 UNI
 # Decoder: unifi-cef | Rule: 100105 (category first, multi-word value)
 # Expected fields: unifi_category=Client Devices, unifi_client_mac=00:00:5e:00:53:11.
 Dec 12 11:00:00 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|400|WiFi Client Connected|1|UNIFIcategory=Client Devices UNIFIclientMac=00:00:5e:00:53:11 msg=Example client connected.
+
+# Decoder: unifi-cef | Rule: 100102 (config change with a security phrase in the entry name)
+# Expected fields: unifi_msg=Config modified, unifi_settings_entry=Threat Detected, srcip=192.0.2.2, no srcuser.
+Dec 12 11:00:00 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|546|Config Modified|5|msg=Config modified UNIFIcategory=Audit UNIFIsettingsEntry=Threat Detected UNIFIadmin=  src=192.0.2.2
+
+# Decoder: unifi-cef | Rule: 100111 (firewall block with a CEF message before the remaining fields)
+# Expected fields: unifi_msg=Firewall rule matched, unifi_category=Security, srcip=2001:db8::11.
+CEF:0|Ubiquiti|UniFi Network|11.1.61|402|Blocked by Firewall|5|msg=Firewall rule matched UNIFIcategory=Security src=2001:db8::11

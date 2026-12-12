@@ -10,7 +10,8 @@ All notable changes to this project will be documented in this file.
 - **CEF behind a syslog header never decoded**: UniFi sends `<timestamp> <host> CEF:0|...`, Wazuh's pre-decoder takes `CEF` as the program name, and a decoder without `<program_name>` isn't offered such lines. `unifi-cef` is now declared twice under one name: `<program_name>^CEF$</program_name>` for syslog-wrapped lines, and a `CEF:0|` prematch for bare lines.
 - **Only one CEF field was ever extracted**: the child decoders had different names, and Wazuh stops at the first child that matches. They now share one name (`unifi-cef-fields`), so every field is extracted.
 - **First CEF extension field**: Extract the field immediately after the CEF header in bare and syslog-wrapped events.
-- **Gateway firewall over syslog**: Decode netfilter events when the syslog header identifies the `kernel` program.
+- **CEF parsing and classification**: Omit empty text fields, read `msg` in any extension position, and match event names from the header.
+- **Gateway firewall over syslog**: Decode netfilter events when the syslog header identifies the `kernel` program and include firewall messages in the example rsyslog file filter.
 - **Values with spaces were truncated**: `UNIFIcategory=(\S+)` read "Client" from "Client Devices". Values are now read up to the next ` key=`.
 - **Catch-all 100199 shadowed every other CEF rule**: as an unconditional level-0 child of 100100 it was evaluated first, so all CEF events ended there. Removed; 100100 is already level 0.
 

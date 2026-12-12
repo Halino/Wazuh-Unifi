@@ -72,7 +72,7 @@
 
   <rule id="100103" level="3">
     <if_sid>100100</if_sid>
-    <match>Device Adopted</match>
+    <field name="unifi_event_name" type="osmatch">Device Adopted</field>
     <description>UniFi: Device adopted.</description>
     <group>unifi,syslog,</group>
     <mitre>
@@ -82,7 +82,7 @@
 
   <rule id="100104" level="5">
     <if_sid>100100</if_sid>
-    <match>Device Offline</match>
+    <field name="unifi_event_name" type="osmatch">Device Offline</field>
     <description>UniFi: Device went offline.</description>
     <group>unifi,syslog,availability,</group>
     <mitre>
@@ -107,14 +107,14 @@
 
   <rule id="100107" level="2">
     <if_sid>100100</if_sid>
-    <match>Client Connected</match>
+    <field name="unifi_event_name" type="osmatch">Client Connected</field>
     <description>UniFi: Client connected (wired or WiFi).</description>
     <group>unifi,syslog,</group>
   </rule>
 
   <rule id="100108" level="2">
     <if_sid>100100</if_sid>
-    <match>Client Disconnected</match>
+    <field name="unifi_event_name" type="osmatch">Client Disconnected</field>
     <description>UniFi: Client disconnected.</description>
     <group>unifi,syslog,</group>
   </rule>
@@ -126,10 +126,10 @@
     <group>unifi,syslog,</group>
   </rule>
 
-  <!-- Security -->
+  <!-- Security event names come from the CEF header. -->
   <rule id="100109" level="8">
     <if_sid>100100</if_sid>
-    <match>Threat Detected</match>
+    <field name="unifi_event_name" type="osmatch">Threat Detected</field>
     <description>UniFi: Security threat detected and blocked.</description>
     <group>unifi,security,syslog,</group>
     <mitre>
@@ -151,7 +151,7 @@
 
   <rule id="100110" level="8">
     <if_sid>100100</if_sid>
-    <match>Honeypot Triggered</match>
+    <field name="unifi_event_name" type="osmatch">Honeypot Triggered</field>
     <description>UniFi: Honeypot triggered.</description>
     <group>unifi,security,syslog,</group>
     <mitre>
@@ -161,7 +161,7 @@
 
   <rule id="100111" level="5">
     <if_sid>100100</if_sid>
-    <match>Blocked by Firewall</match>
+    <field name="unifi_event_name" type="osmatch">Blocked by Firewall</field>
     <description>UniFi: Traffic blocked by firewall.</description>
     <group>unifi,firewall,syslog,</group>
     <mitre>
@@ -172,7 +172,7 @@
   <!-- Internet / WAN -->
   <rule id="100112" level="5">
     <if_sid>100100</if_sid>
-    <match>WAN Failover</match>
+    <field name="unifi_event_name" type="osmatch">WAN Failover</field>
     <description>UniFi: WAN failover event.</description>
     <group>unifi,syslog,availability,</group>
     <mitre>
@@ -182,14 +182,14 @@
 
   <rule id="100113" level="4">
     <if_sid>100100</if_sid>
-    <match>High Latency Detected</match>
+    <field name="unifi_event_name" type="osmatch">High Latency Detected</field>
     <description>UniFi: High latency detected.</description>
     <group>unifi,syslog,performance,</group>
   </rule>
 
   <rule id="100114" level="4">
     <if_sid>100100</if_sid>
-    <match>Packet Loss Detected</match>
+    <field name="unifi_event_name" type="osmatch">Packet Loss Detected</field>
     <description>UniFi: Packet loss detected.</description>
     <group>unifi,syslog,performance,</group>
   </rule>
@@ -197,21 +197,21 @@
   <!-- Power / PoE -->
   <rule id="100115" level="6">
     <if_sid>100100</if_sid>
-    <match>Insufficient PoE</match>
+    <field name="unifi_event_name" type="osmatch">Insufficient PoE</field>
     <description>UniFi: Insufficient PoE output.</description>
     <group>unifi,syslog,power,</group>
   </rule>
 
   <rule id="100116" level="5">
     <if_sid>100100</if_sid>
-    <match>AP Underpowered</match>
+    <field name="unifi_event_name" type="osmatch">AP Underpowered</field>
     <description>UniFi: Access point underpowered.</description>
     <group>unifi,syslog,power,</group>
   </rule>
 
   <rule id="100118" level="5">
     <if_sid>100100</if_sid>
-    <match>PoE Availability Exceeded</match>
+    <field name="unifi_event_name" type="osmatch">PoE Availability Exceeded</field>
     <description>UniFi: PoE availability exceeded on switch.</description>
     <group>unifi,syslog,power,</group>
   </rule>

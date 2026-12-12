@@ -20,6 +20,7 @@
   names Wazuh stops at the first one that matches, while same-named siblings all run. Each
   extension decoder starts after the header, so its field can appear first or after a space.
   UniFi text values can contain spaces ("Client Devices", device names, msg).
+  Text fields stop before the next key and skip empty values.
 -->
 
 <!-- ==================================================================
@@ -55,46 +56,46 @@
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIcategory=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIcategory=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
   <order>unifi_category</order>
 </decoder>
 
 <!-- Sent by 9.x/10.x; not sent by 11.x -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsubCategory=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsubCategory=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
   <order>unifi_subcategory</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIhost=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIhost=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
   <order>unifi_host</order>
 </decoder>
 
 <!-- Admin account behind Audit events (may contain spaces) -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIadmin=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIadmin=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
   <order>srcuser</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIaccessMethod=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIaccessMethod=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
   <order>unifi_access_method</order>
 </decoder>
 
 <!-- What an admin changed: section (Network, Device, Content Filtering, ...) and entry -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsettingsSection=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsettingsSection=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
   <order>unifi_settings_section</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsettingsEntry=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsettingsEntry=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
   <order>unifi_settings_entry</order>
 </decoder>
 
@@ -113,33 +114,33 @@
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIclientAlias=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIclientAlias=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
   <order>unifi_client_alias</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIwifiName=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIwifiName=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
   <order>unifi_wifi_name</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFInetworkName=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFInetworkName=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
   <order>unifi_network_name</order>
 </decoder>
 
 <!-- The device a client is on (connect) or was on (disconnect) -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFI(?:last)?[cC]onnectedToDeviceName=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFI(?:last)?[cC]onnectedToDeviceName=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
   <order>unifi_device_name</order>
 </decoder>
 
-<!-- Human-readable summary; CEF puts msg last, so it runs to end of line -->
+<!-- Human-readable summary -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )msg=(.+)$</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )msg=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
   <order>unifi_msg</order>
 </decoder>
 
