@@ -195,7 +195,7 @@ Wazuh-Unifi/
 
 Verified against the official [UniFi System Logs & SIEM Integration](https://help.ui.com/hc/en-us/articles/33349041044119-UniFi-System-Logs) documentation as of February 2026. Tested with **UniFi Network Application 10.0.x** (latest: 10.0.162).
 
-**December 2026:** every sample in `tests/sample_logs.txt` verified with `wazuh-logtest` on **Wazuh 4.14.11**, including real lines from a UCG-Fiber on **UniFi Network 11.1.61** sent through syslog. Not yet seen live on 11.x: Security (IPS, honeypot, firewall) CEF events and device syslog; those rules are checked against the documented format only.
+**December 2026:** every sample in `tests/sample_logs.txt` verified with `wazuh-logtest` on **Wazuh 4.14.11**, including anonymized syslog samples from a UCG-Fiber on **UniFi Network 11.1.61**. Not yet seen live on 11.x: Security (IPS, honeypot, firewall) CEF events and device syslog; those rules are checked against the documented format only.
 
 | Component | Status |
 |-----------|--------|
