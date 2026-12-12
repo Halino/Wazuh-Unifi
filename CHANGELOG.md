@@ -9,10 +9,13 @@ All notable changes to this project will be documented in this file.
 - **Rule file failed to load**: rule 100120 used `<if_srcip>`, which isn't a Wazuh option (`Invalid option 'if_srcip'`). Replaced with one `<srcip>` per private range (they're ORed). Internal-source threats now reach 100120; external ones stay at 100109.
 - **CEF behind a syslog header never decoded**: UniFi sends `<timestamp> <host> CEF:0|...`, Wazuh's pre-decoder takes `CEF` as the program name, and a decoder without `<program_name>` isn't offered such lines. `unifi-cef` is now declared twice under one name: `<program_name>^CEF$</program_name>` for syslog-wrapped lines, and a `CEF:0|` prematch for bare lines.
 - **Only one CEF field was ever extracted**: the child decoders had different names, and Wazuh stops at the first child that matches. They now share one name (`unifi-cef-fields`), so every field is extracted.
+- **First CEF extension field**: Extract the field immediately after the CEF header in bare and syslog-wrapped events.
+- **Gateway firewall over syslog**: Decode netfilter events when the syslog header identifies the `kernel` program.
 - **Values with spaces were truncated**: `UNIFIcategory=(\S+)` read "Client" from "Client Devices". Values are now read up to the next ` key=`.
 - **Catch-all 100199 shadowed every other CEF rule**: as an unconditional level-0 child of 100100 it was evaluated first, so all CEF events ended there. Removed; 100100 is already level 0.
 
 ### Added
+- Decode IPv4 and IPv6 firewall endpoints and record local IGMPv3 report drops under rule `100235` without feeding generic block-burst correlation.
 - **UniFi Network 11.x** support (tested on 11.1.61): admin rules match the CEF event ID, since 11.x renamed the events (544 "Network Accessed") and split config changes into 545 Created / 546 Modified / 548 Resumed / 549 Removed.
   - 100101: admin access by event ID 544, with admin, method and source IP in the description. The old name match moved to 100119.
   - 100102: config created/modified/resumed by event ID (545/546/548), naming the admin, settings section, entry and source IP. The old name match moved to 100122.
@@ -44,7 +47,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - **Gateway firewall (netfilter) support** — new decoder `unifi-fw` and rules `100230`-`100234`. UniFi gateways (UDM/UXG/USG) log firewall rule hits to syslog when **Log** is enabled on a rule (`[<ZONE>-<ACTION>-<N>] DESCR="..." SRC=... DST=... PROTO=... DPT=...`):
-  - `100231` ACCEPT (silenced, level 0), `100232` DROP/REJECT (level 4), `100233` **DNAT/SNAT** = inbound to a port-forwarded/exposed service (level 4, MITRE T1190), `100234` repeated blocks from one source in 120 s = port scan (level 10, MITRE T1046).
+  - `100231` ACCEPT (silenced, level 0), `100232` DROP/REJECT (level 4), `100233` **DNAT/SNAT** = inbound to a port-forwarded/exposed service (level 4, MITRE T1190), `100234` repeated blocks from one source in 120 s (level 10, possible probing, MITRE T1046).
   - The action code is matched as a generic `[A-Za-z]+` so **DNAT** hits are captured, not silently ignored (a narrow `[ADR]` match misses inbound access to exposed services).
   - Firewall sample lines added to `tests/sample_logs.txt` (RFC 5737 documentation IPs).
 - **New rule 100117**: WiFi Client Roaming (Monitoring category, level 2). Event listed in official docs under Monitoring > WiFi.

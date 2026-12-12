@@ -20,7 +20,7 @@ This project provides **decoders** and **rules** so Wazuh can ingest and analyze
    Raw syslog from UniFi devices (APs, switches, gateways), e.g. `hostapd`, `ath*`, STA association/disassociation.
 
 3. **Gateway firewall (netfilter)**
-   When you enable **Log** on a gateway firewall / traffic rule (UDM/UXG/USG), the gateway sends kernel netfilter lines like `[WAN_LOCAL-D-0] DESCR="..." SRC=... DST=... PROTO=... DPT=...`. The `unifi-fw` decoder captures IPv4 and IPv6 endpoints, including compressed and IPv4-mapped forms. It records transport ports when present and also handles portless events such as ICMPv6. Rules classify ACCEPT / DROP-REJECT / **DNAT** (inbound to a port-forwarded/exposed service) and correlate port scans.
+   When you enable **Log** on a gateway firewall / traffic rule (UDM/UXG/USG), the gateway sends kernel netfilter lines like `[WAN_LOCAL-D-0] DESCR="..." SRC=... DST=... PROTO=... DPT=...`. The `unifi-fw` decoder captures IPv4 and IPv6 endpoints, including compressed and IPv4-mapped forms. It records transport ports when present and handles portless events such as ICMPv6. For syslog headers with the `kernel` program name, it uses a child of the stock Wazuh `kernel` decoder. Rules classify accepts, drops, rejects, and NAT hits and correlate repeated blocks from the same source.
 
 ## Deployment
 
@@ -41,7 +41,7 @@ sudo cp wazuh/rules/unifi_rules.xml /var/ossec/etc/rules/
 > `unifi_rules.xml` is unaffected by that specific trap as shipped: every rule here chains from its own self-contained anchors (`100100`, `100200`, matched via `<decoded_as>`, not `<if_sid>1</if_sid>`), and because the filename starts with a letter, it naturally sorts after Wazuh's entire (digit-prefixed) stock ruleset. Keep this in mind if you customize:
 >
 > - Don't rename this file to start with a digit (e.g. `0000_unifi_rules.xml`) unless you also make sure it still sorts after the stock ruleset — a `9999_`-style prefix keeps it last; a low prefix like `0000_` will not, and can break it.
-> - Any additional custom rule file that references these rule IDs (`100100`-`100234`) via `<if_sid>` needs to sort *after* `unifi_rules.xml` in the same combined, directory-agnostic order.
+> - Any additional custom rule file that references these rule IDs (`100100`-`100235`) via `<if_sid>` needs to sort *after* `unifi_rules.xml` in the same combined, directory-agnostic order.
 > - After adding or renaming rule files, dry-run with `sudo /var/ossec/bin/wazuh-analysisd -t` before restarting — it runs the real parser without touching the live daemon — and check for `(7611)`/`(7617)`/`(7619)`/`(7620)` warnings.
 > - Warning counts alone are not a completeness check. The Wazuh API (`GET /rules?filename=...`) and the dashboard's Rules view list rule definitions from XML files; they do not prove that `analysisd` attached those rules to its runtime rule tree. In addition to the parser check above, replay representative events with `sudo /var/ossec/bin/wazuh-logtest` and verify the expected final rule IDs (keep correlated event sequences in the same logtest session). Logtest validates the on-disk ruleset in a test session, not the already-running daemon: after the supported ruleset reload or restart, confirm that the expected alerts are produced in normal operation.
 
@@ -106,10 +106,12 @@ sudo systemctl restart wazuh-manager
 | Security | Threat detected and blocked, honeypot, firewall block (level 5-8) |
 | WAN / performance | Failover, high latency, packet loss (level 4-5) |
 | Power | PoE / AP underpowered, PoE availability exceeded (level 5-6) |
-| Gateway firewall | netfilter ACCEPT (silenced) / DROP-REJECT / DNAT port-forward hits (level 0-4) |
-| Correlation | Brute-force, deauth flapping, repeated blocks, port-scan, multi-threat (level 8-12) |
+| Gateway firewall | Netfilter accepts (level 0), drops, rejects, NAT hits, and local IGMPv3 audit (level 4) |
+| Correlation | Possible brute force, deauthentication, firewall block bursts, and repeated threats (level 8-14) |
 
-In the Wazuh UI you can filter with e.g. `rule.groups:unifi`, `rule.groups:firewall`, or by rule ID range `100100`-`100234`.
+In the Wazuh UI you can filter with e.g. `rule.groups:unifi`, `rule.groups:firewall`, or by rule ID range `100100`-`100235`.
+
+Rule `100235` records dropped local IGMPv3 report traffic in `network_audit` and `igmp_control`. It matches IPv4 protocol `2` or `IGMP` to `224.0.0.22` with TTL 1, an ingress interface, no egress interface, and no transport ports in a non-WAN `_LOCAL` zone. These events stay visible in Wazuh and leave the generic block counter unaffected. [RFC 9776](https://www.rfc-editor.org/rfc/rfc9776.html#section-4)
 
 ## Correlation / frequency rules
 
@@ -122,6 +124,7 @@ These rules fire when a base rule triggers repeatedly within a time window:
 | 100212 | 100111 (firewall block) | 10 in 120 s, same src | 8 | Repeated firewall blocks (scanning) |
 | 100213 | 100109 (threat) | 3 in 120 s | 12 | Multiple threat detections |
 | 100214 | 100120 (internal threat) | 3 in 300 s, same src | 12 | Multiple internal threats from one host |
+| 100234 | 100232 (netfilter drop/reject) | 10 in 120 s, same src | 10 | Repeated blocks that may indicate probing or retries |
 
 ### Aggressive correlation rules
 
@@ -145,7 +148,7 @@ Rules include `<mitre>` tags so events appear in the Wazuh MITRE dashboard:
 | Hardware Additions | T1200 | 100103 (device adopted) |
 | Service Stop | T1489 | 100104, 100112 (device offline, WAN failover) |
 | Application Layer Protocol | T1071 | 100109, 100111, 100213, 100232 (threats, firewall blocks) |
-| Network Service Scanning | T1046 | 100110, 100212, 100234 (honeypot, repeated blocks, port scan) |
+| Network Service Scanning | T1046 | 100110, 100212, 100234 (honeypot and possible probing) |
 | Exploit Public-Facing Application | T1190 | 100233 (DNAT / port-forward hit on an exposed service) |
 | Brute Force | T1110 | 100210 (RADIUS brute-force) |
 | Network Denial of Service | T1498 | 100211 (deauth flapping) |

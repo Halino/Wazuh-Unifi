@@ -166,8 +166,16 @@ kernel: [LAN_LOCAL-D-2] DESCR="Drop echo request" IN=br0 OUT= SRC=2001:db8:1::22
 # Decoder: unifi-fw | Rule: 100233 (IPv4-mapped IPv6 NAT)
 kernel: [WAN_LAN-DNAT-3] DESCR="Forward TLS" IN=eth0 OUT=br0 SRC=::ffff:203.0.113.55 DST=::ffff:192.0.2.20 LEN=80 PROTO=TCP SPT=40001 DPT=443
 
-# To exercise the firewall scan-correlation rule (100234):
-# - Paste the "BLOCKED" line above 10+ times within 120 s (same SRC) to trigger a port-scan alert.
+# Decoder: kernel | Rule: 100235 (local IGMPv3 report drop, audit)
+Dec 12 11:00:00 gw-example kernel: [LAN_LOCAL-D-9] DESCR="Drop local control traffic" IN=lan0 OUT= SRC=192.0.2.90 DST=224.0.0.22 LEN=40 TTL=1 PROTO=2
+
+# Decoder: unifi-fw | Rule: 100232 (UDP drop to the same group, ordinary block)
+kernel: [LAN_LOCAL-D-9] DESCR="Drop local control traffic" IN=lan0 OUT= SRC=192.0.2.91 DST=224.0.0.22 LEN=60 TTL=1 PROTO=UDP SPT=5353 DPT=5353
+
+# To exercise the firewall burst rule (100234), replay the WAN "BLOCKED" line
+# 10 times in one session within 120 s. The tenth event triggers 100234.
+# In a fresh session, replay the IGMPv3 report 10 times and verify every event
+# still matches 100235.
 
 # =====================================================================
 # UniFi Network 11.x, as sent through syslog (real lines, sanitized)
@@ -205,3 +213,11 @@ Dec 11 10:50:18 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|403|Wired Client
 
 # Decoder: unifi-cef | Rule: 100101 (544, bare CEF without a syslog header)
 CEF:0|Ubiquiti|UniFi Network|11.1.61|544|Network Accessed|4|UNIFIcategory=Audit UNIFIhost=gw-example UNIFIaccessMethod=web UNIFIadmin=admin src=192.0.2.204 msg=admin accessed UniFi Network using the web. Source IP: 192.0.2.204
+
+# Decoder: unifi-cef | Rule: 100101 (src first, IPv6)
+# Expected fields: srcip=2001:db8::11, unifi_category=Audit.
+CEF:0|Ubiquiti|UniFi Network|11.1.61|544|Network Accessed|4|src=2001:db8::11 UNIFIcategory=Audit msg=Example login.
+
+# Decoder: unifi-cef | Rule: 100105 (category first, multi-word value)
+# Expected fields: unifi_category=Client Devices, unifi_client_mac=00:00:5e:00:53:11.
+Dec 12 11:00:00 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|400|WiFi Client Connected|1|UNIFIcategory=Client Devices UNIFIclientMac=00:00:5e:00:53:11 msg=Example client connected.

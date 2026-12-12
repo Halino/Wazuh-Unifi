@@ -388,6 +388,19 @@
     <group>unifi,firewall,syslog,</group>
   </rule>
 
+  <!-- Match local IGMPv3 reports before the generic drop at the same level. -->
+  <rule id="100235" level="4">
+    <if_sid>100230</if_sid>
+    <field name="unifi_action">^D$</field>
+    <field name="unifi_zone" type="pcre2">^(?!WAN_)[A-Za-z0-9_]+_LOCAL$</field>
+    <srcip>0.0.0.0/0</srcip>
+    <dstip>224.0.0.22</dstip>
+    <protocol type="pcre2">^(?:2|IGMP)$</protocol>
+    <match type="pcre2">DESCR="[^"]*"\s+IN=\S+\s+OUT=\s+(?=.*\bTTL=1(?:\s|$))(?!.*\b(?:SPT|DPT)=)</match>
+    <description>UniFi firewall: local IGMPv3 report traffic blocked from $(srcip).</description>
+    <group>unifi,firewall,syslog,network_audit,igmp_control,</group>
+  </rule>
+
   <!-- DROP / REJECT: blocked traffic. -->
   <rule id="100232" level="4">
     <if_sid>100230</if_sid>
@@ -411,11 +424,11 @@
     </mitre>
   </rule>
 
-  <!-- Correlation: many blocks from one source in 120 s = port scan / probing. -->
+  <!-- Correlation: a burst of generic blocks from one source can indicate probing or retries. -->
   <rule id="100234" level="10" frequency="10" timeframe="120">
     <if_matched_sid>100232</if_matched_sid>
     <same_source_ip />
-    <description>UniFi firewall: repeated blocks from $(srcip) in 120 s — port scan / probing.</description>
+    <description>UniFi firewall: repeated blocks from $(srcip) in 120 seconds (possible probing or retries).</description>
     <group>unifi,firewall,syslog,</group>
     <mitre>
       <id>T1046</id><!-- Network Service Scanning -->

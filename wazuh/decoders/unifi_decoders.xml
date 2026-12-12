@@ -14,12 +14,12 @@
       Dec 11 10:01:11 gw CEF:0|Ubiquiti|UniFi Network|...
     Wazuh's pre-decoder takes "CEF" as the program name, so decoders see "0|Ubiquiti|...".
   - Without a header (CEF file collectors, some relays), decoders see "CEF:0|Ubiquiti|...".
-  The parent's prematch accepts both.
+  A separate parent prematch handles each form.
 
   Children all share the name "unifi-cef-fields" on purpose: among children with different
   names Wazuh stops at the first one that matches, while same-named siblings all run. Each
-  value is read up to the next " key=" (or end of line), because UniFi values contain spaces
-  ("Client Devices", device names, msg).
+  extension decoder starts after the header, so its field can appear first or after a space.
+  UniFi text values can contain spaces ("Client Devices", device names, msg).
 -->
 
 <!-- ==================================================================
@@ -32,11 +32,11 @@
      which is why the original single prematch decoded nothing behind syslog. -->
 <decoder name="unifi-cef">
   <program_name>^CEF$</program_name>
-  <prematch type="pcre2">^0\|Ubiquiti\|UniFi</prematch>
+  <prematch type="pcre2">^0\|Ubiquiti\|UniFi Network(?: Application)?\|(?:[^|]*\|){4}</prematch>
 </decoder>
 
 <decoder name="unifi-cef">
-  <prematch type="pcre2">^CEF:0\|Ubiquiti\|UniFi</prematch>
+  <prematch type="pcre2">^CEF:0\|Ubiquiti\|UniFi Network(?: Application)?\|(?:[^|]*\|){4}</prematch>
 </decoder>
 
 <!-- CEF header: device version | event class ID | name | severity -->
@@ -49,97 +49,97 @@
 <!-- Source IP (admin's address on Audit events): IPv4 or IPv6 -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> src=([\d.:a-fA-F]+)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )src=([\d.:a-fA-F]+)</regex>
   <order>srcip</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFIcategory=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIcategory=(.+?)(?= \w+=|$)</regex>
   <order>unifi_category</order>
 </decoder>
 
 <!-- Sent by 9.x/10.x; not sent by 11.x -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFIsubCategory=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsubCategory=(.+?)(?= \w+=|$)</regex>
   <order>unifi_subcategory</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFIhost=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIhost=(.+?)(?= \w+=|$)</regex>
   <order>unifi_host</order>
 </decoder>
 
 <!-- Admin account behind Audit events (may contain spaces) -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFIadmin=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIadmin=(.+?)(?= \w+=|$)</regex>
   <order>srcuser</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFIaccessMethod=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIaccessMethod=(.+?)(?= \w+=|$)</regex>
   <order>unifi_access_method</order>
 </decoder>
 
 <!-- What an admin changed: section (Network, Device, Content Filtering, ...) and entry -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFIsettingsSection=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsettingsSection=(.+?)(?= \w+=|$)</regex>
   <order>unifi_settings_section</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFIsettingsEntry=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsettingsEntry=(.+?)(?= \w+=|$)</regex>
   <order>unifi_settings_entry</order>
 </decoder>
 
 <!-- Client events -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFIclientMac=([0-9a-fA-F:]{17})</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIclientMac=([0-9a-fA-F:]{17})</regex>
   <order>unifi_client_mac</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFIclientIp=([\d.:a-fA-F]+)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIclientIp=([\d.:a-fA-F]+)</regex>
   <order>unifi_client_ip</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFIclientAlias=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIclientAlias=(.+?)(?= \w+=|$)</regex>
   <order>unifi_client_alias</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFIwifiName=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIwifiName=(.+?)(?= \w+=|$)</regex>
   <order>unifi_wifi_name</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFInetworkName=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFInetworkName=(.+?)(?= \w+=|$)</regex>
   <order>unifi_network_name</order>
 </decoder>
 
 <!-- The device a client is on (connect) or was on (disconnect) -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> UNIFI(?:last)?[cC]onnectedToDeviceName=(.+?)(?= \w+=|$)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFI(?:last)?[cC]onnectedToDeviceName=(.+?)(?= \w+=|$)</regex>
   <order>unifi_device_name</order>
 </decoder>
 
 <!-- Human-readable summary; CEF puts msg last, so it runs to end of line -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2"> msg=(.+)$</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )msg=(.+)$</regex>
   <order>unifi_msg</order>
 </decoder>
 
@@ -190,6 +190,15 @@
      ================================================================== -->
 <decoder name="unifi-fw">
   <prematch>] DESCR=</prematch>
+  <regex type="pcre2">\[([A-Za-z0-9_]+)-([A-Za-z]+)-\d+\] DESCR="([^"]*)".*?\bSRC=([0-9a-fA-F:.]+)\s+DST=([0-9a-fA-F:.]+)\s.*?\bPROTO=(\w+)(?:\s+SPT=(\d+)\s+DPT=(\d+))?</regex>
+  <order>unifi_zone,unifi_action,unifi_descr,srcip,dstip,protocol,srcport,dstport</order>
+</decoder>
+
+<!-- Wazuh's stock kernel decoder handles a syslog header with program name kernel. -->
+<decoder name="unifi-fw">
+  <parent>kernel</parent>
+  <prematch>] DESCR=</prematch>
+  <use_own_name>true</use_own_name>
   <regex type="pcre2">\[([A-Za-z0-9_]+)-([A-Za-z]+)-\d+\] DESCR="([^"]*)".*?\bSRC=([0-9a-fA-F:.]+)\s+DST=([0-9a-fA-F:.]+)\s.*?\bPROTO=(\w+)(?:\s+SPT=(\d+)\s+DPT=(\d+))?</regex>
   <order>unifi_zone,unifi_action,unifi_descr,srcip,dstip,protocol,srcport,dstport</order>
 </decoder>
