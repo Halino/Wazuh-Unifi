@@ -106,6 +106,6 @@
      ================================================================== -->
 <decoder name="unifi-fw">
   <prematch>] DESCR=</prematch>
-  <regex type="pcre2">\[([A-Za-z0-9_]+)-([A-Za-z]+)-\d+\] DESCR="([^"]*)".*?\bSRC=(\d+\.\d+\.\d+\.\d+)\s+DST=(\d+\.\d+\.\d+\.\d+).*?\bPROTO=(\w+)(?:\s+SPT=(\d+)\s+DPT=(\d+))?</regex>
+  <regex type="pcre2">\[([A-Za-z0-9_]+)-([A-Za-z]+)-\d+\] DESCR="([^"]*)".*?\bSRC=([0-9a-fA-F:.]+)\s+DST=([0-9a-fA-F:.]+)\s.*?\bPROTO=(\w+)(?:\s+SPT=(\d+)\s+DPT=(\d+))?</regex>
   <order>unifi_zone,unifi_action,unifi_descr,srcip,dstip,protocol,srcport,dstport</order>
 </decoder>

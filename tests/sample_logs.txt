@@ -157,5 +157,14 @@ kernel: [WAN_IN-DNAT-1] DESCR="Web port-forward" IN=eth4 OUT=br0 SRC=203.0.113.5
 # Decoder: unifi-fw | Rule: 100231 (ACCEPT, silenced level 0)
 kernel: [LAN_IN-A-2] DESCR="Allow LAN out" IN=br0 OUT=eth4 SRC=192.0.2.30 DST=203.0.113.200 LEN=52 PROTO=TCP SPT=51000 DPT=443 WINDOW=502
 
+# Decoder: unifi-fw | Rule: 100231 (IPv6 TCP accept, silenced level 0)
+kernel: [LAN_WAN-A-1] DESCR="Allow outbound TLS" IN=br0 OUT=eth0 SRC=2001:db8:1::20 DST=2001:db8:2::44 LEN=80 PROTO=TCP SPT=50442 DPT=443 SYN
+
+# Decoder: unifi-fw | Rule: 100232 (IPv6 ICMP drop, no transport ports)
+kernel: [LAN_LOCAL-D-2] DESCR="Drop echo request" IN=br0 OUT= SRC=2001:db8:1::22 DST=2001:db8:1::1 LEN=64 PROTO=ICMPv6 TYPE=128 CODE=0
+
+# Decoder: unifi-fw | Rule: 100233 (IPv4-mapped IPv6 NAT)
+kernel: [WAN_LAN-DNAT-3] DESCR="Forward TLS" IN=eth0 OUT=br0 SRC=::ffff:203.0.113.55 DST=::ffff:192.0.2.20 LEN=80 PROTO=TCP SPT=40001 DPT=443
+
 # To exercise the firewall scan-correlation rule (100234):
 # - Paste the "BLOCKED" line above 10+ times within 120 s (same SRC) to trigger a port-scan alert.
