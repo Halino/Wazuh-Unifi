@@ -14,30 +14,30 @@
 
 # Decoder: unifi-cef | Rule: 100101 (Admin Accessed)
 # Based on official CEF example from Ubiquiti docs (with UNIFIsubCategory)
-CEF:0|Ubiquiti|UniFi Network|9.3.33|544|Admin Accessed UniFi Network|1|UNIFIcategory=System UNIFIsubCategory=Admin UNIFIhost=Office UDM Pro UNIFIaccessMethod=web UNIFIadmin=Craig src=203.0.113.59 msg=Craig accessed UniFi Network using the web. Source IP: 203.0.113.59
+CEF:0|Ubiquiti|UniFi Network|9.3.33|544|Admin Accessed UniFi Network|1|UNIFIcategory=System UNIFIsubCategory=Admin UNIFIhost=Example Gateway UNIFIaccessMethod=web UNIFIadmin=Example Admin src=203.0.113.59 msg=Example Admin accessed UniFi Network using the web. Source IP: 203.0.113.59
 
 # Decoder: unifi-cef | Rule: 100102 (Admin Made Config Changes)
-CEF:0|Ubiquiti|UniFi Network|9.3.33|545|Admin Made Config Changes|3|UNIFIcategory=System UNIFIsubCategory=Admin UNIFIhost=Office UDM Pro src=10.0.0.5 UNIFIadmin=admin@example.com msg=Config changed.
+CEF:0|Ubiquiti|UniFi Network|9.3.33|545|Admin Made Config Changes|3|UNIFIcategory=System UNIFIsubCategory=Admin UNIFIhost=Example Gateway src=10.0.0.5 UNIFIadmin=Example Admin msg=Config changed.
 
 # Decoder: unifi-cef | Rule: 100103 (Device Adopted)
-CEF:0|Ubiquiti|UniFi Network|9.3.33|200|Device Adopted|1|UNIFIcategory=System UNIFIsubCategory=Devices UNIFIhost=Office UDM Pro msg=U6-LR adopted.
+CEF:0|Ubiquiti|UniFi Network|9.3.33|200|Device Adopted|1|UNIFIcategory=System UNIFIsubCategory=Devices UNIFIhost=Example Gateway msg=U6-LR adopted.
 
 # Decoder: unifi-cef | Rule: 100104 (Device Offline)
-CEF:0|Ubiquiti|UniFi Network|9.3.33|201|Device Offline|5|UNIFIcategory=System UNIFIsubCategory=Devices UNIFIhost=Office UDM Pro msg=USW-Lite-8 went offline.
+CEF:0|Ubiquiti|UniFi Network|9.3.33|201|Device Offline|5|UNIFIcategory=System UNIFIsubCategory=Devices UNIFIhost=Example Gateway msg=USW-Lite-8 went offline.
 
 # =====================================================================
 # CEF: WiFi / Client (Monitoring category)
 # =====================================================================
 
 # Decoder: unifi-cef | Rule: 100105 (WiFi Client Connected)
-CEF:0|Ubiquiti|UniFi Network|9.3.33|300|WiFi Client Connected|1|UNIFIcategory=Monitoring UNIFIsubCategory=WiFi UNIFIclientMac=aa:bb:cc:dd:ee:ff msg=Client connected to SSID "Corp".
+CEF:0|Ubiquiti|UniFi Network|9.3.33|300|WiFi Client Connected|1|UNIFIcategory=Monitoring UNIFIsubCategory=WiFi UNIFIclientMac=02:00:5e:77:00:01 msg=Client connected to SSID "Corp".
 
 # Decoder: unifi-cef | Rule: 100106 (WiFi Client Disconnected)
 # Based on official CEF example from Ubiquiti docs
-CEF:0|Ubiquiti|UniFi Network|9.3.33|401|WiFi Client Disconnected|2|UNIFIcategory=Monitoring UNIFIsubCategory=WiFi UNIFIhost=Office UDM Pro UNIFIlastConnectedToDeviceName=Lobby AP UNIFIlastConnectedToDeviceIp=192.168.100.5 UNIFIlastConnectedToDeviceMac=aa:bb:cc:00:11:22 UNIFIclientAlias=Apple Watch 0d:87 UNIFIclientMac=aa:bb:cc:33:44:55 UNIFIwifiName=Employee WiFi UNIFIduration=6m 22s msg=Apple Watch 0d:87 disconnected from Employee WiFi.
+CEF:0|Ubiquiti|UniFi Network|9.3.33|401|WiFi Client Disconnected|2|UNIFIcategory=Monitoring UNIFIsubCategory=WiFi UNIFIhost=Example Gateway UNIFIlastConnectedToDeviceName=Example Access Point UNIFIlastConnectedToDeviceIp=192.168.100.5 UNIFIlastConnectedToDeviceMac=02:00:5e:77:00:02 UNIFIclientAlias=Example Client UNIFIclientMac=02:00:5e:77:00:03 UNIFIwifiName=Example WiFi UNIFIduration=6m 22s msg=Example Client disconnected from Example WiFi.
 
 # Decoder: unifi-cef | Rule: 100117 (WiFi Client Roaming)
-CEF:0|Ubiquiti|UniFi Network|9.3.33|304|WiFi Client Roaming|1|UNIFIcategory=Monitoring UNIFIsubCategory=WiFi UNIFIclientMac=aa:bb:cc:dd:ee:ff msg=Client roamed from Lobby AP to Office AP.
+CEF:0|Ubiquiti|UniFi Network|9.3.33|304|WiFi Client Roaming|1|UNIFIcategory=Monitoring UNIFIsubCategory=WiFi UNIFIclientMac=02:00:5e:77:00:01 msg=Client roamed from Lobby AP to Office AP.
 
 # Decoder: unifi-cef | Rule: 100107 (Client Connected - generic/wired)
 CEF:0|Ubiquiti|UniFi Network|9.3.33|302|Client Connected|1|UNIFIcategory=Monitoring UNIFIsubCategory=Wired msg=Wired client connected on port 3.
@@ -114,7 +114,7 @@ CEF:0|Ubiquiti|UniFi Network|9.3.33|400|Threat Detected and Blocked|8|UNIFIcateg
 # CEF: Unknown / future event (catch-all)
 # =====================================================================
 
-# Decoder: unifi-cef | Rule: 100199 (catch-all, level 0)
+# Decoder: unifi-cef | Rule: 100100 (grouping, level 0: no specific rule, no alert)
 # VPN events under System category will also land here until specific rules are added
 CEF:0|Ubiquiti|UniFi Network|10.0.162|999|Some Future Event|1|UNIFIcategory=Other msg=Unknown event type.
 
@@ -123,20 +123,20 @@ CEF:0|Ubiquiti|UniFi Network|10.0.162|999|Some Future Event|1|UNIFIcategory=Othe
 # =====================================================================
 
 # Decoder: unifi-device-syslog | Rule: 100202 (associated)
-hostapd: ath0: STA aa:bb:cc:dd:ee:ff IEEE 802.11: associated
+hostapd: ath0: STA 02:00:5e:77:00:01 IEEE 802.11: associated
 
 # Decoder: unifi-device-syslog | Rule: 100201 (disassociated)
-hostapd: ath0: STA aa:bb:cc:dd:ee:ff IEEE 802.11: disassociated
+hostapd: ath0: STA 02:00:5e:77:00:01 IEEE 802.11: disassociated
 
 # Decoder: unifi-device-syslog | Rule: 100203 (authenticated)
-hostapd: ath0: STA aa:bb:cc:dd:ee:ff IEEE 802.11: authenticated
+hostapd: ath0: STA 02:00:5e:77:00:01 IEEE 802.11: authenticated
 
 # =====================================================================
 # Device syslog: RADIUS
 # =====================================================================
 
 # Decoder: unifi-device-syslog | Rule: 100204 (RADIUS event)
-hostapd: ath0: STA aa:bb:cc:dd:ee:ff RADIUS: Access-Request sent
+hostapd: ath0: STA 02:00:5e:77:00:01 RADIUS: Access-Request sent
 
 # To exercise RADIUS correlation rules:
 # - Paste the RADIUS line above 5+ times in 60 s to trigger 100210 (normal brute-force rule).
@@ -157,5 +157,75 @@ kernel: [WAN_IN-DNAT-1] DESCR="Web port-forward" IN=eth4 OUT=br0 SRC=203.0.113.5
 # Decoder: unifi-fw | Rule: 100231 (ACCEPT, silenced level 0)
 kernel: [LAN_IN-A-2] DESCR="Allow LAN out" IN=br0 OUT=eth4 SRC=192.0.2.30 DST=203.0.113.200 LEN=52 PROTO=TCP SPT=51000 DPT=443 WINDOW=502
 
-# To exercise the firewall scan-correlation rule (100234):
-# - Paste the "BLOCKED" line above 10+ times within 120 s (same SRC) to trigger a port-scan alert.
+# Decoder: unifi-fw | Rule: 100231 (IPv6 TCP accept, silenced level 0)
+kernel: [LAN_WAN-A-1] DESCR="Allow outbound TLS" IN=br0 OUT=eth0 SRC=2001:db8:1::20 DST=2001:db8:2::44 LEN=80 PROTO=TCP SPT=50442 DPT=443 SYN
+
+# Decoder: unifi-fw | Rule: 100232 (IPv6 ICMP drop, no transport ports)
+kernel: [LAN_LOCAL-D-2] DESCR="Drop echo request" IN=br0 OUT= SRC=2001:db8:1::22 DST=2001:db8:1::1 LEN=64 PROTO=ICMPv6 TYPE=128 CODE=0
+
+# Decoder: unifi-fw | Rule: 100233 (IPv4-mapped IPv6 NAT)
+kernel: [WAN_LAN-DNAT-3] DESCR="Forward TLS" IN=eth0 OUT=br0 SRC=::ffff:203.0.113.55 DST=::ffff:192.0.2.20 LEN=80 PROTO=TCP SPT=40001 DPT=443
+
+# Decoder: kernel | Rule: 100235 (local IGMPv3 report drop, audit)
+Dec 12 11:00:00 gw-example kernel: [LAN_LOCAL-D-9] DESCR="Drop local control traffic" IN=lan0 OUT= SRC=192.0.2.90 DST=224.0.0.22 LEN=40 TTL=1 PROTO=2
+
+# Decoder: unifi-fw | Rule: 100232 (UDP drop to the same group, ordinary block)
+kernel: [LAN_LOCAL-D-9] DESCR="Drop local control traffic" IN=lan0 OUT= SRC=192.0.2.91 DST=224.0.0.22 LEN=60 TTL=1 PROTO=UDP SPT=5353 DPT=5353
+
+# To exercise the firewall burst rule (100234), replay the WAN "BLOCKED" line
+# 10 times in one session within 120 s. The tenth event triggers 100234.
+# In a fresh session, replay the IGMPv3 report 10 times and verify every event
+# still matches 100235.
+
+# =====================================================================
+# UniFi Network 11.x, as sent through syslog (real lines, sanitized)
+# =====================================================================
+# Captured from a UCG-Fiber on Network 11.1.61. Identifiers are replaced with
+# documentation values (RFC 5737 IPs, RFC 7042 MACs, example names).
+# 11.x differences from the 9.x/10.x docs: no UNIFIsubCategory; categories are
+# "Audit" and "Client Devices"; event 544 is named "Network Accessed"; config
+# changes are split into 545 Created / 546 Modified / 548 Resumed / 549 Removed.
+# The syslog header in front of "CEF:0" is part of each line.
+
+# Decoder: unifi-cef | Rule: 100101 (544 Network Accessed)
+Dec 11 11:49:35 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|544|Network Accessed|4|UNIFIcategory=Audit UNIFIhost=Example Gateway UNIFIaccessMethod=web UNIFIadmin=Example Admin src=192.0.2.204 UNIFIutcTime=2026-12-11T16:49:35.778Z msg=Example Admin accessed UniFi Network using the web. Source IP: 192.0.2.204
+
+# Decoder: unifi-cef | Rule: 100102 (545 Config Created)
+Dec 11 10:06:49 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|545|Config Created|5|UNIFIcategory=Audit UNIFIhost=Example Gateway UNIFIsettingsChanges=name: temp-1; enabled: true; vlan_enabled: true; vlan: 2; ip_subnet: 198.51.100.1/24; dhcpd_enabled: true UNIFIaccessMethod=web UNIFIsettingsSection=Network UNIFIsettingsEntry=temp-1 UNIFIadmin=Example Admin src=192.0.2.204 cnt=21 UNIFIutcTime=2026-12-11T15:06:49.316Z msg=Example Admin created temp-1 Network. Source IP: 192.0.2.204
+
+# Decoder: unifi-cef | Rule: 100102 (546 Config Modified)
+Dec 11 10:49:51 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|546|Config Modified|5|UNIFIcategory=Audit UNIFIhost=Example Gateway UNIFIsettingsChanges=port_overrides[3].native_networkconf_id: 00000000-0000-0000-0000-000000000000; port_overrides[3].voice_networkconf_id:  UNIFIaccessMethod=web UNIFIsettingsSection=Device UNIFIsettingsEntry=Office Switch UNIFIadmin=Example Admin src=192.0.2.186 cnt=5 UNIFIutcTime=2026-12-11T15:49:51.626Z msg=Example Admin made 5 changes to Office Switch Device settings. Source IP: 192.0.2.186
+
+# Decoder: unifi-cef | Rule: 100102 (548 Config Resumed)
+Dec 11 11:45:34 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|548|Config Resumed|5|UNIFIcategory=Audit UNIFIhost=Example Gateway UNIFIsettingsChanges=enabled: true UNIFIaccessMethod=web UNIFIsettingsSection=Content Filtering UNIFIsettingsEntry=Mgmt UNIFIadmin=Example Admin src=192.0.2.204 UNIFIutcTime=2026-12-11T16:45:34.871Z msg=Example Admin resumed Mgmt Content Filtering. Source IP: 192.0.2.204
+
+# Decoder: unifi-cef | Rule: 100121 (549 Config Removed)
+Dec 11 10:49:55 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|549|Config Removed|6|UNIFIcategory=Audit UNIFIhost=Example Gateway UNIFIsettingsChanges=name: ; enabled: ; vlan: ; ip_subnet:  UNIFIaccessMethod=web UNIFIsettingsSection=Network UNIFIsettingsEntry=temp-1 UNIFIadmin=Example Admin src=192.0.2.186 cnt=21 UNIFIutcTime=2026-12-11T15:49:55.247Z msg=Example Admin removed temp-1 Network. Source IP: 192.0.2.186
+
+# Decoder: unifi-cef | Rule: 100105 (400 WiFi Client Connected)
+Dec 11 11:50:33 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|400|WiFi Client Connected|1|UNIFIcategory=Client Devices UNIFIhost=Example Gateway UNIFIconnectedToDeviceName=Example Access Point UNIFIconnectedToDeviceIp=192.0.2.99 UNIFIconnectedToDeviceMac=02:00:5e:77:00:04 UNIFIconnectedToDeviceModel=U7-Pro UNIFIconnectedToDeviceVersion=8.8.14 UNIFIclientAlias=Example Client UNIFIclientHostname=example-client UNIFIclientIp=192.0.2.42 UNIFIclientMac=02:00:5e:77:00:05 UNIFIwifiChannel=37 UNIFIwifiChannelWidth=160 UNIFIwifiName=Example WiFi UNIFIwifiBand=6e UNIFIauthMethod=wpapsk UNIFIWiFiRssi=-62 UNIFInetworkName=Example Network UNIFInetworkSubnet=192.0.2.0/24 UNIFInetworkVlan=1 UNIFIutcTime=2026-12-11T16:50:33.245Z msg=Example Client connected to Example WiFi on Example Access Point. Connection Info: Ch. 37 (6 GHz, 160 MHz), -62 dBm. IP: 192.0.2.42
+
+# Decoder: unifi-cef | Rule: 100106 (401 WiFi Client Disconnected)
+Dec 11 11:50:04 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|401|WiFi Client Disconnected|2|UNIFIcategory=Client Devices UNIFIhost=Example Gateway UNIFIlastConnectedToDeviceName=Example Access Point UNIFIlastConnectedToDeviceIp=192.0.2.99 UNIFIlastConnectedToDeviceMac=02:00:5e:77:00:04 UNIFIlastConnectedToDeviceModel=U7-Pro UNIFIclientAlias=Example Client UNIFIclientHostname=example-client UNIFIclientIp=192.0.2.42 UNIFIclientMac=02:00:5e:77:00:05 UNIFIwifiName=Example WiFi UNIFIduration=13m 31s UNIFIusageDown=835.80 KB UNIFIusageUp=546.49 KB UNIFInetworkName=Example Network UNIFIutcTime=2026-12-11T16:50:04.531Z msg=Example Client disconnected from Example WiFi. Time Connected: 13m 31s.
+
+# Decoder: unifi-cef | Rule: 100107 (403 Wired Client Connected)
+Dec 11 10:50:18 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|403|Wired Client Connected|1|UNIFIcategory=Client Devices UNIFIhost=Example Gateway UNIFIconnectedToDeviceName=Example Access Point UNIFIconnectedToDevicePort=3 UNIFIconnectedToDeviceIp=192.0.2.156 UNIFIconnectedToDeviceMac=02:00:5e:77:00:06 UNIFIconnectedToDeviceModel=USW-Flex-Mini UNIFIclientAlias=Example Client UNIFIclientHostname=example-client UNIFIclientIp=192.0.2.43 UNIFIclientMac=02:00:5e:77:00:07 UNIFIlinkSpeed=GbE UNIFInetworkName=Example Network UNIFIutcTime=2026-12-11T15:50:18.108Z msg=Example Client connected to Example Network on Example Access Point Port 3. Link Speed: GbE. IP: 192.0.2.43
+
+# Decoder: unifi-cef | Rule: 100101 (544, bare CEF without a syslog header)
+CEF:0|Ubiquiti|UniFi Network|11.1.61|544|Network Accessed|4|UNIFIcategory=Audit UNIFIhost=Example Gateway UNIFIaccessMethod=web UNIFIadmin=Example Admin src=192.0.2.204 msg=Example Admin accessed UniFi Network using the web. Source IP: 192.0.2.204
+
+# Decoder: unifi-cef | Rule: 100101 (src first, IPv6)
+# Expected fields: srcip=2001:db8::11, unifi_category=Audit.
+CEF:0|Ubiquiti|UniFi Network|11.1.61|544|Network Accessed|4|src=2001:db8::11 UNIFIcategory=Audit msg=Example login.
+
+# Decoder: unifi-cef | Rule: 100105 (category first, multi-word value)
+# Expected fields: unifi_category=Client Devices, unifi_client_mac=02:00:5e:77:00:07.
+Dec 12 11:00:00 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|400|WiFi Client Connected|1|UNIFIcategory=Client Devices UNIFIclientMac=02:00:5e:77:00:07 msg=Example client connected.
+
+# Decoder: unifi-cef | Rule: 100102 (config change with a security phrase in the entry name)
+# Expected fields: unifi_msg=Config modified, unifi_settings_entry=Threat Detected, srcip=192.0.2.2, no srcuser.
+Dec 12 11:00:00 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|546|Config Modified|5|msg=Config modified UNIFIcategory=Audit UNIFIsettingsEntry=Threat Detected UNIFIadmin=  src=192.0.2.2
+
+# Decoder: unifi-cef | Rule: 100111 (firewall block with a CEF message before the remaining fields)
+# Expected fields: unifi_msg=Firewall rule matched, unifi_category=Security, srcip=2001:db8::11.
+CEF:0|Ubiquiti|UniFi Network|11.1.61|402|Blocked by Firewall|5|msg=Firewall rule matched UNIFIcategory=Security src=2001:db8::11
