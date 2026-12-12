@@ -20,7 +20,7 @@ This project provides **decoders** and **rules** so Wazuh can ingest and analyze
    Raw syslog from UniFi devices (APs, switches, gateways), e.g. `hostapd`, `ath*`, STA association/disassociation.
 
 3. **Gateway firewall (netfilter)**
-   When you enable **Log** on a gateway firewall / traffic rule (UDM/UXG/USG), the gateway sends kernel netfilter lines like `[WAN_LOCAL-D-0] DESCR="..." SRC=... DST=... PROTO=... DPT=...`. The `unifi-fw` decoder parses these; rules classify ACCEPT / DROP-REJECT / **DNAT** (inbound to a port-forwarded/exposed service) and correlate port scans.
+   When you enable **Log** on a gateway firewall / traffic rule (UDM/UXG/USG), the gateway sends kernel netfilter lines like `[WAN_LOCAL-D-0] DESCR="..." SRC=... DST=... PROTO=... DPT=...`. The `unifi-fw` decoder captures IPv4 and IPv6 endpoints, including compressed and IPv4-mapped forms. It records transport ports when present and also handles portless events such as ICMPv6. Rules classify ACCEPT / DROP-REJECT / **DNAT** (inbound to a port-forwarded/exposed service) and correlate port scans.
 
 ## Deployment
 
