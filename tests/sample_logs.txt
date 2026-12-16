@@ -2,7 +2,8 @@
 # Run: /var/ossec/bin/wazuh-logtest
 # Then paste any line below (without the leading "# " comment prefix).
 #
-# Expected decoder and rule ID are noted for each sample.
+# Expected decoder and rule ID refer to a fresh logtest session. In one continuous
+# replay, the third 100109 event within 120 seconds triggers correlation 100213.
 #
 # Verified against the official UniFi System Logs & SIEM Integration docs
 # (https://help.ui.com/hc/en-us/articles/33349041044119-UniFi-System-Logs)
@@ -68,12 +69,7 @@ CEF:0|Ubiquiti|UniFi Network|9.3.33|402|Blocked by Firewall|5|UNIFIcategory=Secu
 #   - 100217: Persistent internal threats in 15 minutes (aggressive)
 CEF:0|Ubiquiti|UniFi Network|9.3.33|400|Threat Detected and Blocked|8|UNIFIcategory=Security UNIFIsubCategory=Intrusion Prevention src=192.168.10.50 msg=IPS detected and blocked threat from internal host.
 
-# Decoder: unifi-cef | Rules: 100111, 100212, 100215 (firewall scan - normal + aggressive)
-# - Paste this line 10+ times within 2 minutes to trigger:
-#   - 100111: Blocked by Firewall
-#   - 100212: Repeated firewall blocks from same source (10 in 120 s)
-# - Paste it at least 3 times within 5 minutes to also trigger:
-#   - 100215: Aggressive early scan detection (3 in 300 s)
+# Decoder: unifi-cef | Rule: 100111 (no destination port, including repeated events)
 CEF:0|Ubiquiti|UniFi Network|9.3.33|402|Blocked by Firewall|5|UNIFIcategory=Security UNIFIsubCategory=Firewall src=198.51.100.200 msg=Traffic blocked by firewall rule (scan).
 
 # =====================================================================
@@ -229,3 +225,76 @@ Dec 12 11:00:00 gw-example CEF:0|Ubiquiti|UniFi Network|11.1.61|546|Config Modif
 # Decoder: unifi-cef | Rule: 100111 (firewall block with a CEF message before the remaining fields)
 # Expected fields: unifi_msg=Firewall rule matched, unifi_category=Security, srcip=2001:db8::11.
 CEF:0|Ubiquiti|UniFi Network|11.1.61|402|Blocked by Firewall|5|msg=Firewall rule matched UNIFIcategory=Security src=2001:db8::11
+
+# =====================================================================
+# CEF: Network 11.x security, client and WAN events seen live
+# (anonymized: names, MACs and addresses replaced with documentation values; RFC 5737 / RFC 3849 /
+#  RFC 7042 where public). These firewall blocks lack src, so the client IP supplies
+#  srcip. The IPS example has no source IP.
+# =====================================================================
+
+# Decoder: unifi-cef | Rule: 100111 (Blocked by Firewall, 11.0.104: no src=, source in UNIFIsrcClient*)
+# Expected fields: srcip=192.168.10.184, unifi_src_alias=3D Printer 53:02, unifi_src_zone=IOT, unifi_dst_zone=Gateway, unifi_policy_name=IoT block gateway, protocol=ICMP.
+Nov 30 22:40:52 gw CEF:0|Ubiquiti|UniFi Network|11.0.104|203|Blocked by Firewall|4|UNIFIcategory=Security UNIFIhost=gw proto=ICMP act=blocked UNIFIrisk=low UNIFIpolicyName=IoT block gateway UNIFIpolicyType=Firewall UNIFIdirection=local deviceInboundInterface=IoT deviceOutboundInterface=IoT UNIFIdstDeviceMac=00:00:5e:00:53:01 UNIFIdstDeviceName=gw UNIFIdstDeviceModel=Gateway-Model UNIFIdstDeviceIp=192.168.10.1 UNIFIdstDeviceVersion=6.0.19 UNIFIsrcClientAlias=3D Printer 53:02 UNIFIsrcClientIp=192.168.10.184 UNIFIsrcClientMac=00:00:5e:00:53:02 UNIFIsrcClientModel=3D Printer UNIFIsrcZone=IOT UNIFIdstZone=Gateway UNIFIfirewallPolicy=IoT block gateway UNIFItotalBytes=92 UNIFItotalPackets=1 UNIFIflowCount=1 UNIFIflowId=null UNIFIutcTime=2026-12-01T06:40:52.764Z msg=3D Printer 53:02 was blocked from accessing gw by the IoT block gateway Firewall Policy.
+
+# Decoder: unifi-cef | Rule: 100127 (Blocked by Firewall, 11.0.104, with a port)
+# Expected fields: srcip=192.168.20.215, unifi_src_zone=Work, unifi_dst_zone=Gateway, protocol=TCP, dstport=853.
+Nov 30 21:57:31 gw CEF:0|Ubiquiti|UniFi Network|11.0.104|203|Blocked by Firewall|4|UNIFIcategory=Security UNIFIhost=gw proto=TCP spt=50646 dpt=853 act=blocked app=DNS over TLS UNIFIrisk=low UNIFIpolicyName=Work block gateway UNIFIpolicyType=Firewall UNIFIdirection=local deviceInboundInterface=Work UNIFIdstDeviceMac=00:00:5e:00:53:01 UNIFIdstDeviceName=gw UNIFIdstDeviceModel=Gateway-Model UNIFIdstDeviceIp=192.168.10.1 UNIFIdstDeviceVersion=6.0.19 UNIFIsrcClientAlias=Phone-01 53:03 UNIFIsrcClientHostname=Phone-01 UNIFIsrcClientIp=192.168.20.215 UNIFIsrcClientMac=00:00:5e:00:53:03 UNIFIsrcClientModel=Samsung Android Phone UNIFIsrcZone=Work UNIFIdstZone=Gateway UNIFIfirewallPolicy=Work block gateway UNIFItotalBytes=64 UNIFItotalPackets=1 UNIFIflowCount=1 UNIFIflowId=null UNIFIutcTime=2026-12-01T05:57:31.663Z msg=Phone-01 53:03 was blocked from accessing gw by the Work block gateway Firewall Policy.
+
+# Decoder: unifi-cef | Rule: 100111 (Blocked by Firewall, 11.1.61: only UNIFIfirewallPolicy, no zones, policy name or port)
+# Expected fields: srcip=192.168.30.170, unifi_src_alias=Smart Hub, unifi_firewall_policy=IoT block gateway.
+Dec 05 15:25:03 gw CEF:0|Ubiquiti|UniFi Network|11.1.61|203|Blocked by Firewall|4|UNIFIcategory=Security UNIFIhost=gw UNIFIdstDeviceMac=00:00:5e:00:53:01 UNIFIdstDeviceName=gw UNIFIdstDeviceModel=Gateway-Model UNIFIdstDeviceIp=192.168.10.1 UNIFIdstDeviceVersion=6.0.19 UNIFIsrcClientAlias=Smart Hub UNIFIsrcClientHostname=hub-01 UNIFIsrcClientIp=192.168.30.170 UNIFIsrcClientMac=00:00:5e:00:53:06 UNIFIsrcClientModel=Smart Hub UNIFIfirewallPolicy=IoT block gateway UNIFIutcTime=2026-12-05T23:25:03.368Z msg=Smart Hub was blocked from accessing gw by the IoT block gateway Firewall Policy.
+
+# Decoder: unifi-cef | Rule: 100109 (Threat Detected and Blocked, 11.0.104: no src= and no client IP; it stays on 100109)
+# Expected fields: unifi_ips_signature=GPL ATTACK_RESPONSE id check returned root, unifi_ips_signature_id=2100498, unifi_dst_domain=testmyids.com, unifi_src_region=DE, unifi_direction=outgoing, no srcip.
+Dec 02 03:02:10 gw CEF:0|Ubiquiti|UniFi Network|11.0.104|201|Threat Detected and Blocked|7|UNIFIcategory=Security UNIFIhost=gw proto=TCP spt=80 dpt=54088 act=blocked app=Other UNIFIrisk=medium UNIFIpolicyName=Ongoing Attacks UNIFIpolicyType=IDS/IPS UNIFIdirection=outgoing deviceInboundInterface=Default deviceOutboundInterface=Internet 1 UNIFIdeviceMac=00:00:5e:00:53:01 UNIFIdeviceName=gw UNIFIdeviceModel=Gateway-Model UNIFIdeviceIp=192.168.10.1 UNIFIdeviceVersion=6.0.19 UNIFIsrcClientAlias=Laptop-01 53:04 UNIFIsrcClientHostname=Laptop-01 UNIFIsrcClientMac=00:00:5e:00:53:04 UNIFIsrcClientModel=Generic Laptop UNIFIsrcZone=Internal UNIFIsrcRegion=DE UNIFIdstClientAlias=Laptop-01 53:04 UNIFIdstClientHostname=Laptop-01 UNIFIdstClientMac=00:00:5e:00:53:04 UNIFIdstClientModel=Generic Laptop UNIFIdstZone=Internal UNIFIdstDomain=testmyids.com UNIFItotalBytes=902 UNIFItotalPackets=8 UNIFIpacketsReceived=4 UNIFIpacketsSent=4 UNIFIbytesReceived=585 UNIFIbytesSent=317 UNIFIflowCount=1 UNIFIflowId=null UNIFIflowStartTime=Dec 2, 2026 at 3:02:08.823 AM UNIFIipsSessionId=160234479565408 UNIFIipsSignature=GPL ATTACK_RESPONSE id check returned root UNIFIipsSignatureId=2100498 UNIFIutcTime=2026-12-02T11:02:10.757Z msg=A network intrusion attempt from Laptop-01 53:04 to Laptop-01 53:04 has been detected and blocked.
+
+# Decoder: unifi-cef | Rule: 100117 (WiFi Client Roamed, 11.1.61 (older versions: WiFi Client Roaming))
+# Expected fields: unifi_client_alias=Washer, unifi_wifi_name=HomeWiFi.
+Dec 07 17:07:50 gw CEF:0|Ubiquiti|UniFi Network|11.1.61|402|WiFi Client Roamed|1|UNIFIcategory=Client Devices UNIFIhost=gw UNIFIconnectedToDeviceName=AP-Hall UNIFIconnectedToDeviceIp=192.168.10.168 UNIFIconnectedToDeviceMac=00:00:5e:00:53:07 UNIFIconnectedToDeviceModel=AP-Model-B UNIFIconnectedToDeviceVersion=6.7.57 UNIFIlastConnectedToDeviceName=AP-Office UNIFIlastConnectedToDeviceIp=192.168.10.64 UNIFIlastConnectedToDeviceMac=00:00:5e:00:53:08 UNIFIlastConnectedToDeviceModel=AP-Model-A UNIFIlastConnectedToDeviceVersion=6.7.57 UNIFIclientAlias=Washer UNIFIclientHostname=iot-board UNIFIclientIp=192.168.30.76 UNIFIclientMac=00:00:5e:00:53:09 UNIFIwifiChannel=1 UNIFIwifiChannelWidth=20 UNIFIwifiName=HomeWiFi UNIFIwifiBand=ng UNIFIWiFiRssi=-70 UNIFIlastConnectedToWiFiChannel=1 UNIFIlastConnectedToWiFiChannelWidth=20 UNIFIlastConnectedToWiFiBand=ng UNIFIlastConnectedToWiFiRssi=-51 UNIFIutcTime=2026-12-08T01:07:50.687Z msg=Washer roamed from AP-Office to AP-Hall. Connection Info: Ch. 1 (2.4 GHz, 20 MHz), -70 dBm. Roaming Decision: -51 dBm to -70 dBm.
+
+# Decoder: unifi-cef | Rule: 100123 (Hotspot Guest Connected, 11.1.61)
+# Expected fields: unifi_client_alias=Phone-01 53:0b, unifi_wifi_name=GuestWiFi, unifi_network_name=Guest.
+Dec 09 22:58:21 gw CEF:0|Ubiquiti|UniFi Network|11.1.61|405|Hotspot Guest Connected|2|UNIFIcategory=Client Devices UNIFIhost=gw UNIFIconnectedToDeviceName=AP-Garage UNIFIconnectedToDeviceIp=192.168.10.136 UNIFIconnectedToDeviceMac=00:00:5e:00:53:0a UNIFIconnectedToDeviceModel=AP-Model-C UNIFIconnectedToDeviceVersion=6.8.2 UNIFIclientAlias=Phone-01 53:0b UNIFIclientHostname=Phone-01 UNIFIclientIp=192.168.70.102 UNIFIclientMac=00:00:5e:00:53:0b UNIFIwifiChannel=36 UNIFIwifiChannelWidth=80 UNIFIwifiName=GuestWiFi UNIFIauthMethod=No password UNIFIWiFiRssi=-49 UNIFIwifiFrequency=5 GHz UNIFInetworkName=Guest UNIFInetworkSubnet=192.168.70.0/24 UNIFInetworkVlan=2001 UNIFIutcTime=2026-12-10T06:56:51.451Z msg=Phone-01 53:0b connected to hotspot using No password authentication.
+
+# Decoder: unifi-cef | Rule: 100124 (WiFi Impersonation Detected, 11.1.61)
+# Expected fields: unifi_wifi_name=NeighborWiFi.
+Dec 09 06:05:45 gw CEF:0|Ubiquiti|UniFi Network|11.1.61|529|WiFi Impersonation Detected|6|UNIFIcategory=UniFi Devices UNIFIhost=gw UNIFIdetectedByApAndSignalStrength=AP-Garage, 00:00:5e:00:53:0a, 28, AP-Hall, 00:00:5e:00:53:07, 29 UNIFIdetectedByQty=2 UNIFIwifiChannel=11 UNIFIwifiName=NeighborWiFi UNIFIwifiBand=ng UNIFIbssid=00:00:5e:00:53:0c UNIFIutcTime=2026-12-09T14:05:45.847Z msg=AP-Hall detected a third-party AP broadcasting NeighborWiFi on channel 11 with a signal strength of 29.
+
+# Decoder: unifi-cef | Rule: 100125 (Internet Down, 11.1.61)
+# Expected fields: unifi_category=Internet and WAN.
+Dec 12 02:57:33 gw CEF:0|Ubiquiti|UniFi Network|11.1.61|100|Internet Down|10|UNIFIcategory=Internet and WAN UNIFIhost=gw UNIFIdeviceMac=00:00:5e:00:53:01 UNIFIdeviceName=gw UNIFIdeviceModel=Gateway-Model UNIFIdeviceIp=192.168.10.1 UNIFIdeviceVersion=6.0.19 UNIFIwanName=Internet 1 UNIFIwanId=WAN1 UNIFIwanPort=5 UNIFIwanIsp=Example ISP UNIFIwanSubnet=203.0.113.45/30 UNIFIwanSla=Auto UNIFIutcTime=2026-12-12T10:57:33.190Z msg=Internet connection WAN1 (Example ISP) on port 5 is down.
+
+# Decoder: unifi-cef | Rule: 100126 (Internet Restored, 11.1.61)
+# Expected fields: unifi_category=Internet and WAN.
+Dec 12 02:59:02 gw CEF:0|Ubiquiti|UniFi Network|11.1.61|107|Internet Restored|6|UNIFIcategory=Internet and WAN UNIFIhost=gw UNIFIdeviceMac=00:00:5e:00:53:01 UNIFIdeviceName=gw UNIFIdeviceModel=Gateway-Model UNIFIdeviceIp=192.168.10.1 UNIFIdeviceVersion=6.0.19 UNIFIwanName=Internet 1 UNIFIwanId=WAN1 UNIFIwanPort=5 UNIFIwanIsp=Example ISP UNIFIwanSubnet=198.51.100.82/23 UNIFIwanSla=Auto UNIFIreportedDuration=2m 35s UNIFIutcTime=2026-12-12T10:59:02.489Z msg=Internet connection WAN1 (Example ISP) on port 5 is restored.
+
+# Decoder: unifi-cef | Rule: 100127 (the same block without a syslog header)
+# Expected fields: srcip=192.168.20.215, dstport=853.
+CEF:0|Ubiquiti|UniFi Network|11.0.104|203|Blocked by Firewall|4|UNIFIcategory=Security UNIFIhost=gw proto=TCP spt=50646 dpt=853 act=blocked app=DNS over TLS UNIFIrisk=low UNIFIpolicyName=Work block gateway UNIFIpolicyType=Firewall UNIFIdirection=local deviceInboundInterface=Work UNIFIdstDeviceMac=00:00:5e:00:53:01 UNIFIdstDeviceName=gw UNIFIdstDeviceModel=Gateway-Model UNIFIdstDeviceIp=192.168.10.1 UNIFIdstDeviceVersion=6.0.19 UNIFIsrcClientAlias=Phone-01 53:03 UNIFIsrcClientHostname=Phone-01 UNIFIsrcClientIp=192.168.20.215 UNIFIsrcClientMac=00:00:5e:00:53:03 UNIFIsrcClientModel=Samsung Android Phone UNIFIsrcZone=Work UNIFIdstZone=Gateway UNIFIfirewallPolicy=Work block gateway UNIFItotalBytes=64 UNIFItotalPackets=1 UNIFIflowCount=1 UNIFIflowId=null UNIFIutcTime=2026-12-01T05:57:31.663Z msg=Phone-01 53:03 was blocked from accessing gw by the Work block gateway Firewall Policy.
+
+# Source identity and zone boundaries
+# Decoder: unifi-cef | Rule: 100111 (explicit source wins even when it follows the client)
+# Expected fields: srcip=203.0.113.8, unifi_src_zone=Office LAN, unifi_dst_zone=Guest WiFi.
+CEF:0|Ubiquiti|UniFi Network|11.1.61|203|Blocked by Firewall|4|UNIFIsrcClientIp=192.168.10.8 src=203.0.113.8 UNIFIsrcZone=Office LAN UNIFIdstZone=Guest WiFi
+
+# Decoder: unifi-cef | Rule: 100101 (an audit source belongs to the admin)
+# Expected fields: srcip=2001:db8::51.
+Dec 16 01:23:34 example-gw CEF:0|Ubiquiti|UniFi Network|11.1.61|544|Network Accessed|4|src=2001:db8::51 UNIFIsrcClientIp=192.168.10.9 UNIFIcategory=Audit
+
+# Decoder: unifi-cef | Rule: 100111 (a hostname cannot supply a partial source IP)
+# Expected fields: no srcip.
+CEF:0|Ubiquiti|UniFi Network|11.1.61|203|Blocked by Firewall|4|UNIFIsrcClientIp=client-01 UNIFIcategory=Security
+
+# Decoder: unifi-cef | Rule: 100127 (repeat this line 12 times for 100127 only)
+# In a fresh session vary dpt across 443, 444 and 445 for 100215 on the third event.
+# Expected fields: srcip=2001:db8::52, dstport=443.
+CEF:0|Ubiquiti|UniFi Network|11.1.61|203|Blocked by Firewall|4|UNIFIsrcClientIp=2001:db8::52 proto=TCP dpt=443
+
+# Decoder: unifi-cef | Rule: 100109 (explicit external source, internal client metadata)
+# Expected fields: srcip=203.0.113.11.
+CEF:0|Ubiquiti|UniFi Network|11.1.61|201|Threat Detected and Blocked|7|src=203.0.113.11 UNIFIsrcClientIp=192.168.10.11 UNIFIcategory=Security
+
+# Decoder: unifi-cef | Rule: 100101 (an audit event cannot borrow the client as its source)
+# Expected fields: no srcip.
+CEF:0|Ubiquiti|UniFi Network|11.1.61|544|Network Accessed|4|UNIFIsrcClientIp=192.168.10.11 UNIFIcategory=Audit

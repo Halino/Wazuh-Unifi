@@ -23,9 +23,13 @@ All notable changes to this project will be documented in this file.
   - 100121 (level 6): config removed/paused (549/547).
 - New decoded fields: `srcuser`, `unifi_host`, `unifi_access_method`, `unifi_settings_section`, `unifi_settings_entry`, `unifi_client_ip`, `unifi_client_alias`, `unifi_wifi_name`, `unifi_network_name`, `unifi_device_name`, `unifi_msg`. The CEF extension is no longer copied whole into `extra_data`.
 - Sanitized real Network 11.1 samples in `tests/sample_logs.txt`, including syslog-wrapped and bare forms.
+- **Network 11.x firewall and IPS fields**. Firewall blocks with no `src` use a valid IPv4 or IPv6 `UNIFIsrcClientIp` as `srcip`. Audit and IPS events keep their own source. New fields include client alias and MAC, source and destination zones, policy names, direction, protocol, destination port, IPS signature and ID, destination domain and source region.
+- **CEF firewall correlation**. Port-bearing blocks now use 100127 (level 5), a child of 100111. Only blocks from the same source across destination ports feed 100212 and 100215. Update filters that select port-bearing blocks by rule ID.
+- **Event names seen live on 11.1.61**: 100117 also matches "WiFi Client Roamed"; new 100123 Hotspot Guest Connected (level 3), 100124 WiFi Impersonation Detected (level 10), 100125 Internet Down (level 7), 100126 Internet Restored (level 3).
+- Sanitized real 11.0.104 and 11.1.61 firewall, IPS, client and WAN samples in `tests/sample_logs.txt`.
 
 ### Known
-- 100212 (10 firewall blocks in 120 s) can't fire while 100215 (3 in 5 min) is loaded: 100215 takes every third event. 100213 counts only 100109, so internal-source threats (which end at 100120) don't count toward it.
+- On a sequence of distinct ports, 100215 (3 blocks in 5 min) fires every third event, preempting 100212 (10 in 120 s). 100213 counts only 100109, so internal-source threats (which end at 100120) don't count toward it.
 
 ### Documentation
 - **Rule file load-order warning**: Added a note to the deployment section explaining that `wazuh-analysisd` merges the stock ruleset and `etc/rules/` into one alphabetical-by-filename load order (directory of origin is ignored), that Wazuh's stock rule files are all digit-prefixed, and why `unifi_rules.xml`'s letter-leading name and self-contained anchors keep it safe from that trap — plus guidance for anyone renaming it or layering more custom rules on top.
