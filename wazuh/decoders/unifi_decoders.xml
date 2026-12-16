@@ -47,10 +47,25 @@
   <order>unifi_device_version, unifi_event_id, unifi_event_name, unifi_severity</order>
 </decoder>
 
-<!-- Source IP (admin's address on Audit events): IPv4 or IPv6 -->
+<!-- Match complete address tokens. Compressed IPv6 has at most seven explicit
+     hextets, or five when an embedded IPv4 address occupies the last two. -->
+<!-- An explicit CEF source always takes precedence. Only firewall blocks
+     without a src key may derive the source from the client address. -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )src=([\d.:a-fA-F]+)</regex>
+  <regex type="pcre2">(?x)^(?:CEF:)?0\|Ubiquiti\|UniFi[ ]Network(?:[ ]Application)?\|[^|]*\|[^|]*\|
+    (?:(?:[^|]*\|){2}(?:.*?[ ])?src=|Blocked[ ]by[ ]Firewall\|[^|]*\|(?!(?:.*[ ])?src=)(?:.*?[ ])?UNIFIsrcClientIp=)
+    ( (?P>ipv4)
+    | (?:(?P>hex):){7}(?P>hex)
+    | (?!(?:(?P>hex):+){7}(?P>hex)) (?:(?P>hex)(?::(?P>hex)){0,6})? :: (?:(?P>hex)(?::(?P>hex)){0,6})?
+    | (?:(?:(?P>hex):){6}|(?!(?:(?P>hex):+){6})(?:(?P>hex)(?::(?P>hex)){0,4})? :: (?:(?P>hex):){0,5}) (?P>ipv4)
+    )
+    (?=[ ]|$)
+    (?(DEFINE)
+      (?'octet'25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)
+      (?'ipv4'(?:(?P>octet)\.){3}(?P>octet))
+      (?'hex'[0-9a-fA-F]{1,4})
+    )</regex>
   <order>srcip</order>
 </decoder>
 
@@ -137,16 +152,7 @@
   <order>unifi_device_name</order>
 </decoder>
 
-<!-- Network 11.x firewall blocks (event 203, "Blocked by Firewall") carry no src=.
-     The blocked client is named by UNIFIsrcClient* keys, so its address is read into
-     srcip from UNIFIsrcClientIp; without it the same_source_ip correlation rules
-     (100212, 100215) have nothing to group on. -->
-<decoder name="unifi-cef-fields">
-  <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsrcClientIp=([\d.:a-fA-F]+)</regex>
-  <order>srcip</order>
-</decoder>
-
+<!-- Network 11.x firewall and IPS context -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
   <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsrcClientAlias=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
@@ -155,19 +161,19 @@
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsrcClientMac=([0-9a-fA-F:]{17})</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsrcClientMac=((?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2})(?= |$)</regex>
   <order>unifi_src_mac</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsrcZone=(\S+)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsrcZone=(\S.*?)(?= +\w+=|$)</regex>
   <order>unifi_src_zone</order>
 </decoder>
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIdstZone=(\S+)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIdstZone=(\S.*?)(?= +\w+=|$)</regex>
   <order>unifi_dst_zone</order>
 </decoder>
 
@@ -198,7 +204,7 @@
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )dpt=(\d+)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )dpt=([1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])(?= |$)</regex>
   <order>dstport</order>
 </decoder>
 
@@ -212,7 +218,7 @@
 
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
-  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIipsSignatureId=(\d+)</regex>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIipsSignatureId=(\d+)(?= |$)</regex>
   <order>unifi_ips_signature_id</order>
 </decoder>
 

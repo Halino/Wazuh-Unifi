@@ -122,7 +122,7 @@
   <rule id="100117" level="2">
     <if_sid>100100</if_sid>
     <!-- Network 11.x sends "WiFi Client Roamed" (event 402). -->
-    <field name="unifi_event_name" type="pcre2">^WiFi Client Roam(?:ing|ed)$</field>
+    <field name="unifi_event_name" type="pcre2">(?i)^WiFi Client Roam(?:ing|ed)$</field>
     <description>UniFi: WiFi client roaming between APs.</description>
     <group>unifi,syslog,</group>
   </rule>
@@ -168,6 +168,15 @@
     <mitre>
       <id>T1071</id><!-- Application Layer Protocol -->
     </mitre>
+  </rule>
+
+  <!-- Wazuh can treat absent ports as different. Require a port for
+       every event entering the correlation history. -->
+  <rule id="100127" level="5">
+    <if_sid>100111</if_sid>
+    <dstport type="pcre2">^[0-9]+$</dstport>
+    <description>UniFi: Firewall blocked traffic to port $(dstport).</description>
+    <group>unifi,firewall,syslog,</group>
   </rule>
 
   <!-- Internet / WAN -->
@@ -321,9 +330,10 @@
 
   <!-- Repeated firewall blocks from the same source (possible scanning) -->
   <rule id="100212" level="8" frequency="10" timeframe="120">
-    <if_matched_sid>100111</if_matched_sid>
+    <if_matched_sid>100127</if_matched_sid>
     <same_source_ip />
-    <description>UniFi: Repeated firewall blocks from same source in 120 seconds (possible scan).</description>
+    <different_dstport />
+    <description>UniFi: Firewall blocks across destination ports from the same source in 120 seconds.</description>
     <group>unifi,security,firewall,</group>
     <mitre>
       <id>T1046</id><!-- Network Service Scanning -->
@@ -358,9 +368,10 @@
 
   <!-- Faster firewall scan detection: fewer blocks over a longer window -->
   <rule id="100215" level="10" frequency="3" timeframe="300">
-    <if_matched_sid>100111</if_matched_sid>
+    <if_matched_sid>100127</if_matched_sid>
     <same_source_ip />
-    <description>UniFi (aggressive): Repeated firewall blocks from same source in 5 minutes.</description>
+    <different_dstport />
+    <description>UniFi (aggressive): Firewall blocks across destination ports from the same source in 5 minutes.</description>
     <group>unifi,security,firewall,aggressive,</group>
     <mitre>
       <id>T1046</id><!-- Network Service Scanning -->

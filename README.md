@@ -102,9 +102,9 @@ sudo systemctl restart wazuh-manager
 |----------------|----------|
 | `unifi` | All UniFi events |
 | Admin / config | Admin accessed (100101/100119, level 3), config created/modified/resumed (100102, level 5), config removed/paused (100121, level 6). Descriptions name the admin, the settings section and entry, and the source IP. |
-| Client WiFi | Client connected/disconnected/roaming (level 2) |
-| Security | Threat detected and blocked, honeypot, firewall block (level 5-8) |
-| WAN / performance | Failover, high latency, packet loss (level 4-5) |
+| Client WiFi | Client connected/disconnected/roaming (level 2), hotspot guest connected (100123, level 3) |
+| Security | Threat detected and blocked, honeypot, firewall block (level 5-8), WiFi impersonation (100124, level 10) |
+| WAN / performance | Failover, high latency, packet loss (level 4-5), Internet down (100125, level 7) and restored (100126, level 3) |
 | Power | PoE / AP underpowered, PoE availability exceeded (level 5-6) |
 | Gateway firewall | Netfilter accepts (level 0), drops, rejects, NAT hits, and local IGMPv3 audit (level 4) |
 | Correlation | Possible brute force, deauthentication, firewall block bursts, and repeated threats (level 8-14) |
@@ -115,13 +115,15 @@ Rule `100235` records dropped local IGMPv3 report traffic in `network_audit` and
 
 ## Correlation / frequency rules
 
-These rules fire when a base rule triggers repeatedly within a time window:
+CEF firewall blocks use 100111 (level 5) when the event lacks a destination port and 100127 (level 5) when it includes one. Only 100127 feeds the port correlations. Wazuh compares each earlier port with the current one. Repeated attempts to a single port stay at level 5. A match can involve just two different ports and does not establish a scan.
+
+Rule 100215 normally fires before 100212 on a stream of changing ports. For the longer threshold alone, disable 100215.
 
 | Rule ID | Triggers on | Frequency / Window | Level | Description |
 |---------|------------|-------------------|-------|-------------|
 | 100210 | 100204 (RADIUS) | 5 in 60 s | 10 | Possible RADIUS brute-force |
 | 100211 | 100201 (disassociated) | 10 in 60 s | 8 | Rapid disassociations (deauth / flapping) |
-| 100212 | 100111 (firewall block) | 10 in 120 s, same src | 8 | Repeated firewall blocks (scanning) |
+| 100212 | 100127 | 10 in 120 s, same src | 8 | Blocks across destination ports |
 | 100213 | 100109 (threat) | 3 in 120 s | 12 | Multiple threat detections |
 | 100214 | 100120 (internal threat) | 3 in 300 s, same src | 12 | Multiple internal threats from one host |
 | 100234 | 100232 (netfilter drop/reject) | 10 in 120 s, same src | 10 | Repeated blocks that may indicate probing or retries |
@@ -132,7 +134,7 @@ These are **more sensitive and potentially noisier**. They all add `aggressive` 
 
 | Rule ID | Triggers on | Frequency / Window | Level | Description |
 |---------|------------|-------------------|-------|-------------|
-| 100215 | 100111 (firewall block) | 3 in 300 s, same src | 10 | Aggressive: early firewall scan detection |
+| 100215 | 100127 | 3 in 300 s, same src | 10 | Early warning across destination ports |
 | 100216 | 100204 (RADIUS) | 3 in 300 s, same src | 10 | Aggressive: early RADIUS brute-force suspicion |
 | 100217 | 100214 (internal threat) | 2 in 900 s, same src | 14 | Aggressive: persistent internal threat source |
 | 100218 | 100109 (threat) | 2 in 600 s, same src | 14 | Aggressive: source triggering multiple threat detections |
@@ -143,17 +145,20 @@ Rules include `<mitre>` tags so events appear in the Wazuh MITRE dashboard:
 
 | Technique | ID | Rules |
 |-----------|-----|-------|
+| Adversary-in-the-Middle | T1557 | 100124 (WiFi impersonation) |
 | Valid Accounts | T1078 | 100101 (admin access) |
 | Impair Defenses | T1562 | 100102 (config changes) |
 | Hardware Additions | T1200 | 100103 (device adopted) |
 | Service Stop | T1489 | 100104, 100112 (device offline, WAN failover) |
 | Application Layer Protocol | T1071 | 100109, 100111, 100213, 100232 (threats, firewall blocks) |
-| Network Service Scanning | T1046 | 100110, 100212, 100234 (honeypot and possible probing) |
+| Network Service Scanning | T1046 | 100110, 100212, 100215, 100234 (honeypot and possible probing) |
 | Exploit Public-Facing Application | T1190 | 100233 (DNAT / port-forward hit on an exposed service) |
 | Brute Force | T1110 | 100210 (RADIUS brute-force) |
 | Network Denial of Service | T1498 | 100211 (deauth flapping) |
 
 ## Testing decoders and rules
+
+Use a fresh logtest session for each independent example. Replaying all samples together can trigger 100213 on the third qualifying IPS event in 120 seconds. Use a single session for intentional correlation tests.
 
 Use `wazuh-logtest` on the manager:
 
@@ -200,9 +205,9 @@ Verified against the official [UniFi System Logs & SIEM Integration](https://hel
 | Component | Status |
 |-----------|--------|
 | **CEF (SIEM export)** | Compatible with UniFi Network 9.3.x and 10.0.x. Format is unchanged: `CEF:0\|Ubiquiti\|UniFi Network\|Version\|EventID\|Name\|Severity\|Extension`. Decoder accepts optional "UniFi Network Application" product name for future versions. |
-| **Network 11.x CEF** | Same header. No `UNIFIsubCategory`; categories are `Audit` and `Client Devices`; event 544 is named "Network Accessed"; config changes are 545 Created, 546 Modified, 548 Resumed, 549 Removed (547 Paused is assumed from the numbering, not yet seen). Admin rules match on the event ID, so they work across versions. |
-| **CEF keys** | Header (`unifi_device_version`, `unifi_event_id`, `unifi_event_name`, `unifi_severity`) plus `srcip` (from `src`, IPv4/IPv6), `srcuser` (from `UNIFIadmin`), `unifi_category`, `unifi_subcategory`, `unifi_host`, `unifi_access_method`, `unifi_settings_section`, `unifi_settings_entry`, `unifi_client_mac`, `unifi_client_ip`, `unifi_client_alias`, `unifi_wifi_name`, `unifi_network_name`, `unifi_device_name` and `unifi_msg`. Firewall and IPS events (Network 11.x) add `srcip` from `UNIFIsrcClientIp`, `unifi_src_alias`, `unifi_src_mac`, `unifi_src_zone`, `unifi_dst_zone`, `unifi_policy_name`, `unifi_firewall_policy`, `unifi_direction`, `protocol`, `dstport`, `unifi_ips_signature`, `unifi_ips_signature_id`, `unifi_dst_domain` and `unifi_src_region`. Text fields can contain spaces and end before the next `key=`. Empty text fields are omitted. |
-| **Event names** | Rules match all current event names from the [official docs](https://help.ui.com/hc/en-us/articles/33349041044119-UniFi-System-Logs): Admin Accessed/Made Config Changes, Device Adopted/Offline, WiFi Client Connected/Disconnected/Roaming, Threat Detected and Blocked, Honeypot Triggered, Blocked by Firewall, WAN Failover, High Latency/Packet Loss, Insufficient PoE Output/PoE Availability Exceeded/AP Underpowered. |
+| **Network 11.x CEF** | Same header. Observed categories include `Audit`, `Client Devices`, `Security`, `UniFi Devices` and `Internet and WAN`; event 544 is named "Network Accessed"; config changes are 545 Created, 546 Modified, 548 Resumed, 549 Removed (547 Paused is assumed from the numbering, not yet seen). Admin rules match on the event ID, so they work across versions. |
+| **CEF keys** | Header (`unifi_device_version`, `unifi_event_id`, `unifi_event_name`, `unifi_severity`) plus `srcip` (from `src`, IPv4/IPv6), `srcuser` (from `UNIFIadmin`), `unifi_category`, `unifi_subcategory`, `unifi_host`, `unifi_access_method`, `unifi_settings_section`, `unifi_settings_entry`, `unifi_client_mac`, `unifi_client_ip`, `unifi_client_alias`, `unifi_wifi_name`, `unifi_network_name`, `unifi_device_name` and `unifi_msg`. Firewall and IPS events (Network 11.x) add a fallback for `srcip` from `UNIFIsrcClientIp` on firewall blocks without a `src` key, `unifi_src_alias`, `unifi_src_mac`, `unifi_src_zone`, `unifi_dst_zone`, `unifi_policy_name`, `unifi_firewall_policy`, `unifi_direction`, `protocol`, `dstport`, `unifi_ips_signature`, `unifi_ips_signature_id`, `unifi_dst_domain` and `unifi_src_region`. Text fields can contain spaces and end before the next `key=`. Empty text fields are omitted. |
+| **Event names** | Rules match all current event names from the [official docs](https://help.ui.com/hc/en-us/articles/33349041044119-UniFi-System-Logs): Admin Accessed/Made Config Changes, Device Adopted/Offline, WiFi Client Connected/Disconnected/Roaming/Roamed, Hotspot Guest Connected, WiFi Impersonation Detected, Internet Down/Restored, Threat Detected and Blocked, Honeypot Triggered, Blocked by Firewall, WAN Failover, High Latency/Packet Loss, Insufficient PoE Output/PoE Availability Exceeded/AP Underpowered. |
 | **Log categories** | Monitoring (Guest Hotspot, WiFi, Wired, Status), Internet (Outage & Failover, Performance), Power (PoE, Redundancy), Security (Firewall, Honeypot, Intrusion Prevention), System (Admin Activity, Devices, Network, VPN, WiFi, Wired). VPN events under System stay at the level-0 grouping rule (100100). |
 | **CyberSecure / Traffic Flows** | Traffic Flow logs (DPI/IDS) are not yet exported via CEF per the [official Traffic Flows docs](https://help.ui.com/hc/en-us/articles/32201256219799). They are available as CSV and NetFlow/IPFIX only. When Ubiquiti adds CEF support for traffic flows, new decoders/rules may be needed. |
 | **Device syslog** | Compatible with hostapd/ath-style logs from UniFi APs and devices forwarding to remote syslog (STA association/disassociation, RADIUS). Device firmware may also emit JSON; this parser targets the classic syslog format. |
