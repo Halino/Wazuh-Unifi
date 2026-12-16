@@ -121,7 +121,8 @@
 
   <rule id="100117" level="2">
     <if_sid>100100</if_sid>
-    <field name="unifi_event_name">WiFi Client Roaming</field>
+    <!-- Network 11.x sends "WiFi Client Roamed" (event 402). -->
+    <field name="unifi_event_name" type="pcre2">^WiFi Client Roam(?:ing|ed)$</field>
     <description>UniFi: WiFi client roaming between APs.</description>
     <group>unifi,syslog,</group>
   </rule>
@@ -214,6 +215,38 @@
     <field name="unifi_event_name" type="osmatch">PoE Availability Exceeded</field>
     <description>UniFi: PoE availability exceeded on switch.</description>
     <group>unifi,syslog,power,</group>
+  </rule>
+
+  <!-- Event names seen live on Network 11.1.61 that no rule above matches. -->
+  <rule id="100123" level="3">
+    <if_sid>100100</if_sid>
+    <field name="unifi_event_name" type="pcre2">^Hotspot Guest Connected$</field>
+    <description>UniFi: Hotspot guest connected.</description>
+    <group>unifi,syslog,</group>
+  </rule>
+
+  <rule id="100124" level="10">
+    <if_sid>100100</if_sid>
+    <field name="unifi_event_name" type="pcre2">^WiFi Impersonation Detected$</field>
+    <description>UniFi: WiFi impersonation detected (a third-party AP broadcasting a known SSID).</description>
+    <group>unifi,security,syslog,</group>
+    <mitre>
+      <id>T1557</id><!-- Adversary-in-the-Middle -->
+    </mitre>
+  </rule>
+
+  <rule id="100125" level="7">
+    <if_sid>100100</if_sid>
+    <field name="unifi_event_name" type="pcre2">^Internet Down$</field>
+    <description>UniFi: Internet connection down.</description>
+    <group>unifi,syslog,availability,</group>
+  </rule>
+
+  <rule id="100126" level="3">
+    <if_sid>100100</if_sid>
+    <field name="unifi_event_name" type="pcre2">^Internet Restored$</field>
+    <description>UniFi: Internet connection restored.</description>
+    <group>unifi,syslog,availability,</group>
   </rule>
 
   <!-- 100199 (an unconditional level-0 catch-all child of 100100) was removed: on

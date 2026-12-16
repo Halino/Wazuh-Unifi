@@ -23,6 +23,9 @@ All notable changes to this project will be documented in this file.
   - 100121 (level 6): config removed/paused (549/547).
 - New decoded fields: `srcuser`, `unifi_host`, `unifi_access_method`, `unifi_settings_section`, `unifi_settings_entry`, `unifi_client_ip`, `unifi_client_alias`, `unifi_wifi_name`, `unifi_network_name`, `unifi_device_name`, `unifi_msg`. The CEF extension is no longer copied whole into `extra_data`.
 - Sanitized real Network 11.1 samples in `tests/sample_logs.txt`, including syslog-wrapped and bare forms.
+- **Network 11.x firewall and IPS fields**: 11.x "Blocked by Firewall" events (ID 203) carry no `src=`; the client is named by `UNIFIsrcClient*` keys. `srcip` is now also read from `UNIFIsrcClientIp`, so the same-source firewall correlation (100212, 100215) can group 11.x blocks. New fields: `unifi_src_alias`, `unifi_src_mac`, `unifi_src_zone`, `unifi_dst_zone`, `unifi_policy_name`, `unifi_firewall_policy` (some 11.1.x blocks carry only this), `unifi_direction`, `protocol`, `dstport`, and for IPS events (which carry no client IP) `unifi_ips_signature`, `unifi_ips_signature_id`, `unifi_dst_domain`, `unifi_src_region`.
+- **Event names seen live on 11.1.61**: 100117 also matches "WiFi Client Roamed"; new 100123 Hotspot Guest Connected (level 3), 100124 WiFi Impersonation Detected (level 10), 100125 Internet Down (level 7), 100126 Internet Restored (level 3).
+- Sanitized real 11.0.104 and 11.1.61 firewall, IPS, client and WAN samples in `tests/sample_logs.txt`.
 
 ### Known
 - 100212 (10 firewall blocks in 120 s) can't fire while 100215 (3 in 5 min) is loaded: 100215 takes every third event. 100213 counts only 100109, so internal-source threats (which end at 100120) don't count toward it.

@@ -137,6 +137,97 @@
   <order>unifi_device_name</order>
 </decoder>
 
+<!-- Network 11.x firewall blocks (event 203, "Blocked by Firewall") carry no src=.
+     The blocked client is named by UNIFIsrcClient* keys, so its address is read into
+     srcip from UNIFIsrcClientIp; without it the same_source_ip correlation rules
+     (100212, 100215) have nothing to group on. -->
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsrcClientIp=([\d.:a-fA-F]+)</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsrcClientAlias=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
+  <order>unifi_src_alias</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsrcClientMac=([0-9a-fA-F:]{17})</regex>
+  <order>unifi_src_mac</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsrcZone=(\S+)</regex>
+  <order>unifi_src_zone</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIdstZone=(\S+)</regex>
+  <order>unifi_dst_zone</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIpolicyName=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
+  <order>unifi_policy_name</order>
+</decoder>
+
+<!-- Some 11.1.x blocks carry only UNIFIfirewallPolicy: no policy name, zones or port. -->
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIfirewallPolicy=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
+  <order>unifi_firewall_policy</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIdirection=(\S+)</regex>
+  <order>unifi_direction</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )proto=(\S+)</regex>
+  <order>protocol</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )dpt=(\d+)</regex>
+  <order>dstport</order>
+</decoder>
+
+<!-- Network 11.x IPS events ("Threat Detected and Blocked") carry no src= either, and
+     their zone labels are not reliable. The signature, domain and region identify them. -->
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIipsSignature=(?! +\w+=)(.+?)(?= +\w+=|$)</regex>
+  <order>unifi_ips_signature</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIipsSignatureId=(\d+)</regex>
+  <order>unifi_ips_signature_id</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIdstDomain=(\S+)</regex>
+  <order>unifi_dst_domain</order>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2" offset="after_parent">(?:^| )UNIFIsrcRegion=(\S+)</regex>
+  <order>unifi_src_region</order>
+</decoder>
+
 <!-- Human-readable summary -->
 <decoder name="unifi-cef-fields">
   <parent>unifi-cef</parent>
